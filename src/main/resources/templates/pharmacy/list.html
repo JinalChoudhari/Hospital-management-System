@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/layout :: layout(~{::title}, ~{::main})}">
+<head><title>Pharmacy - MediCare</title></head>
+<body>
+<main>
+  <div class="pagehead"><div><nav th:replace="~{fragments/ui :: crumbs('Services','Pharmacy')}"></nav><h1>Pharmacy inventory</h1></div>
+    <div class="actions"><a class="btn btn-outline" th:href="@{/pharmacy/dispense}">Dispense prescriptions <span class="pill pill-pending" th:if="${pendingCount > 0}" th:text="${pendingCount}">2</span></a>
+      <a class="btn" th:href="@{/pharmacy/medicines/new}"><svg class="ic"><use href="#i-plus"/></svg> Add medicine</a></div></div>
+  <div class="card">
+    <form class="filters" method="get" th:action="@{/pharmacy}"><div class="field grow"><label for="q">Search</label><input id="q" type="search" name="q" th:value="${q}" placeholder="Medicine name or category"></div><button class="btn" type="submit">Search</button></form>
+    <div class="table-wrap">
+      <table class="table" th:if="${page.hasContent()}"><thead><tr><th>Medicine</th><th>Category</th><th>Unit</th><th class="num">Price</th><th class="num">Available stock</th><th class="num">Reorder at</th><th>Alerts</th><th></th></tr></thead>
+        <tbody><tr th:each="m : ${page.content}"><td><a th:href="@{/pharmacy/medicines/{id}(id=${m.id})}" th:text="${m.name}">Med</a></td><td th:text="${m.category}">cat</td><td th:text="${m.unit}">unit</td>
+          <td class="num"><span th:replace="~{fragments/ui :: money(${m.unitPrice})}"></span></td>
+          <td class="num"><strong th:text="${m.availableStock}">0</strong></td><td class="num" th:text="${m.reorderLevel}">20</td>
+          <td><span class="pill pill-low_stock" th:if="${m.lowStock}">Low stock</span> <span class="pill pill-expired" th:if="${m.hasNearExpiry()}">Expiry alert</span> <span class="pill pill-inactive" th:unless="${m.active}">Inactive</span></td>
+          <td class="right"><a class="btn btn-outline btn-sm" th:href="@{/pharmacy/medicines/{id}(id=${m.id})}">Batches</a></td></tr></tbody></table>
+      <th:block th:unless="${page.hasContent()}"><div th:replace="~{fragments/ui :: empty('No medicines found','Add a medicine to start tracking stock.')}"></div></th:block>
+    </div>
+    <div th:replace="~{fragments/ui :: pager(${page})}"></div>
+  </div>
+</main>
+</body>
+</html>

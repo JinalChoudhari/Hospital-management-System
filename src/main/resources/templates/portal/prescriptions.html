@@ -1,0 +1,12 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/layout :: layout(~{::title}, ~{::main})}">
+<head><title>My prescriptions - MediCare</title></head>
+<body>
+<main>
+  <div class="pagehead"><div><nav th:replace="~{fragments/ui :: crumbs('My care','Prescriptions')}"></nav><h1>My prescriptions</h1></div></div>
+  <div class="grid g2"><div class="card" th:each="p : ${prescriptions}"><div class="card-h"><div><strong th:text="${'Prescription #' + p.id}">Rx</strong><div class="muted small" th:text="${p.doctor.name + ' · ' + #temporals.format(p.createdAt,'dd MMM yyyy')}">d</div></div><a class="btn btn-outline btn-sm" th:href="@{/prescriptions/{id}(id=${p.id})}">View / print</a></div>
+    <ul class="list"><li th:each="i : ${p.items}"><div><strong th:text="${i.medicineName}">m</strong><div class="meta" th:text="${i.dosage + ' · ' + i.frequency + ' · ' + i.duration}">d</div></div><span class="pill pill-completed" th:if="${i.dispensed}">Dispensed</span></li></ul></div></div>
+  <div class="card" th:if="${#lists.isEmpty(prescriptions)}"><div th:replace="~{fragments/ui :: empty('No prescriptions yet','')}"></div></div>
+</main>
+</body>
+</html>

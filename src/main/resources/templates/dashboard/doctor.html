@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/layout :: layout(~{::title}, ~{::main})}">
+<head><title>Doctor dashboard - MediCare</title></head>
+<body>
+<main>
+  <div class="pagehead">
+    <div>
+      <div class="crumbs" th:text="${#temporals.format(today, 'EEEE, dd MMMM yyyy')}">Today</div>
+      <h1 th:text="${greeting + ', ' + me.fullName}">Good morning, Doctor</h1>
+      <p class="muted" style="margin:4px 0 0"><span th:text="${doctor.department.name}">Dept</span> &middot; <span th:replace="~{fragments/ui :: pill(${doctor.availability})}"></span></p>
+    </div>
+    <div class="actions">
+      <a class="btn" th:href="@{/consultations/queue}">Open patient queue</a>
+      <a class="btn btn-outline" th:href="@{/my-schedule}">Schedule &amp; availability</a>
+    </div>
+  </div>
+
+  <div class="statbar">
+    <div class="stat"><div class="label">Today's appointments</div><div class="value teal" th:text="${#lists.size(todayAppointments)}">0</div></div>
+    <div class="stat"><div class="label">Pending consultations</div><div class="value warn" th:text="${pendingConsultations}">0</div></div>
+    <div class="stat"><div class="label">Completed today</div><div class="value" th:text="${completedToday}">0</div></div>
+    <div class="stat"><div class="label">Lab results to review</div><div class="value" th:text="${#lists.size(pendingReviews)}">0</div></div>
+    <div class="stat"><div class="label">Current inpatients</div><div class="value" th:text="${#lists.size(inpatients)}">0</div></div>
+  </div>
+
+  <div class="grid g-main">
+    <div class="stack">
+      <div class="card">
+        <div class="card-h"><h2>Today's schedule</h2><a th:href="@{/appointments}" class="small">Calendar</a></div>
+        <ul class="timeline" th:if="${not #lists.isEmpty(todayAppointments)}">
+          <li th:each="a : ${todayAppointments}">
+            <span class="t" th:text="${#temporals.format(a.appointmentTime, 'hh:mm a')}">09:00 AM</span>
+            <div><a th:href="@{/patients/{id}(id=${a.patient.id})}" th:text="${a.patient.fullName}">Patient</a>
+              <div class="meta muted small" th:text="${a.reason != null ? a.reason : 'No reason given'}">Reason</div></div>
+            <div class="actions">
+              <span class="pill pill-active" th:if="${a.checkedIn and a.status.name() == 'CONFIRMED'}">Waiting</span>
+              <span th:replace="~{fragments/ui :: pill(${a.status})}"></span>
+              <a class="btn btn-sm" th:if="${a.status.name() == 'CONFIRMED' or a.status.name() == 'PENDING'}" th:href="@{/consultations/new(appointmentId=${a.id})}">Consult</a>
+            </div>
+          </li>
+        </ul>
+        <th:block th:if="${#lists.isEmpty(todayAppointments)}"><div th:replace="~{fragments/ui :: empty('No appointments today','Enjoy the quiet - new bookings will appear here.')}"></div></th:block>
+      </div>
+      <div class="card">
+        <div class="card-h"><h2>Upcoming consultations</h2></div>
+        <div class="card-b flush table-wrap">
+          <table class="table" th:if="${not #lists.isEmpty(upcoming)}">
+            <thead><tr><th>Date</th><th>Time</th><th>Patient</th><th>Status</th></tr></thead>
+            <tbody><tr th:each="a : ${upcoming}">
+              <td th:text="${#temporals.format(a.appointmentDate, 'EEE, dd MMM')}">date</td><td th:text="${#temporals.format(a.appointmentTime, 'hh:mm a')}">time</td>
+              <td><a th:href="@{/patients/{id}(id=${a.patient.id})}" th:text="${a.patient.fullName}">Patient</a></td>
+              <td><span th:replace="~{fragments/ui :: pill(${a.status})}"></span></td></tr></tbody>
+          </table>
+          <th:block th:if="${#lists.isEmpty(upcoming)}"><div th:replace="~{fragments/ui :: empty('Nothing upcoming','')}"></div></th:block>
+        </div>
+      </div>
+    </div>
+
+    <div class="stack">
+      <div class="card"><div class="card-h"><h2>Lab results to review</h2><a th:href="@{/lab}" class="small">Lab</a></div>
+        <ul class="list" th:if="${not #lists.isEmpty(pendingReviews)}">
+          <li th:each="r : ${pendingReviews}"><div><strong th:text="${r.test.name}">Test</strong><div class="meta" th:text="${r.patient.fullName}">Patient</div></div><a class="btn btn-outline btn-sm" th:href="@{/lab/{id}(id=${r.id})}">Review</a></li>
+        </ul>
+        <th:block th:if="${#lists.isEmpty(pendingReviews)}"><div th:replace="~{fragments/ui :: empty('No results waiting','')}"></div></th:block></div>
+      <div class="card"><div class="card-h"><h2>Recently treated</h2></div>
+        <ul class="list" th:if="${not #lists.isEmpty(recentConsultations)}">
+          <li th:each="c : ${recentConsultations}"><div><a th:href="@{/consultations/{id}(id=${c.id})}" th:text="${c.patient.fullName}">Patient</a><div class="meta" th:text="${c.diagnosis}">Dx</div></div>
+            <span class="meta" th:text="${#temporals.format(c.createdAt, 'dd MMM')}">date</span></li>
+        </ul>
+        <th:block th:if="${#lists.isEmpty(recentConsultations)}"><div th:replace="~{fragments/ui :: empty('No consultations yet','')}"></div></th:block></div>
+      <div class="card"><div class="card-h"><h2>My inpatients</h2><a th:href="@{/admissions}" class="small">All</a></div>
+        <ul class="list" th:if="${not #lists.isEmpty(inpatients)}">
+          <li th:each="a : ${inpatients}"><div><a th:href="@{/admissions/{id}(id=${a.id})}" th:text="${a.patient.fullName}">Patient</a><div class="meta" th:text="${'Bed ' + a.bed.label}">bed</div></div><span class="meta" th:text="${a.treatmentStatus}">status</span></li>
+        </ul>
+        <th:block th:if="${#lists.isEmpty(inpatients)}"><div th:replace="~{fragments/ui :: empty('No admitted patients','')}"></div></th:block></div>
+    </div>
+  </div>
+</main>
+</body>
+</html>

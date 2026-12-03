@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/layout :: layout(~{::title}, ~{::main})}">
+<head><title>My schedule - MediCare</title></head>
+<body>
+<main>
+  <div class="pagehead"><div><nav th:replace="~{fragments/ui :: crumbs('Doctor','My schedule')}"></nav><h1>My schedule &amp; availability</h1></div></div>
+  <form class="card" style="max-width:760px" method="post" th:action="@{/my-schedule}">
+    <div class="form-section"><h3>Working days</h3><div class="checks"><label th:each="d : ${days}"><input type="checkbox" name="availableDays" th:value="${d}" th:checked="${doctor.dayList.contains(d)}"> <span th:text="${d}">MON</span></label></div></div>
+    <div class="form-section"><div class="fg fg3">
+      <div class="field"><label for="startTime">Start time</label><input id="startTime" name="startTime" type="time" th:value="${doctor.startTime}" required></div>
+      <div class="field"><label for="endTime">End time</label><input id="endTime" name="endTime" type="time" th:value="${doctor.endTime}" required></div>
+      <div class="field"><label for="slotMinutes">Slot (minutes)</label><input id="slotMinutes" name="slotMinutes" type="number" min="10" max="120" th:value="${doctor.slotMinutes}" required></div>
+      <div class="field"><label for="availability">Status</label><select id="availability" name="availability"><option th:each="a : ${availabilities}" th:value="${a}" th:text="${#strings.capitalize(#strings.toLowerCase(#strings.replace(a,'_',' ')))}" th:selected="${a == doctor.availability}">x</option></select><div class="hint">"On leave" hides you from new bookings.</div></div>
+    </div></div>
+    <div class="form-actions"><button class="btn" type="submit">Save schedule</button></div>
+  </form>
+</main>
+</body>
+</html>

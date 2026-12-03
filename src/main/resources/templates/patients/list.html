@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security" th:replace="~{fragments/layout :: layout(~{::title}, ~{::main})}">
+<head><title>Patients - MediCare</title></head>
+<body>
+<main>
+  <div class="pagehead">
+    <div><nav th:replace="~{fragments/ui :: crumbs('Patients','Directory')}"></nav><h1>Patient directory</h1></div>
+    <div class="actions" sec:authorize="hasAnyRole('ADMIN','RECEPTIONIST')"><a class="btn" th:href="@{/patients/new}"><svg class="ic"><use href="#i-plus"/></svg> Register patient</a></div>
+  </div>
+  <div class="card">
+    <form class="filters" method="get" th:action="@{/patients}">
+      <div class="field grow"><label for="q">Search</label><input id="q" type="search" name="q" th:value="${q}" placeholder="Patient ID, name, phone or email"></div>
+      <div class="field" sec:authorize="hasAnyRole('ADMIN','RECEPTIONIST')"><label for="status">Status</label>
+        <select id="status" name="status"><option value="all" th:selected="${status == 'all'}">All</option><option value="active" th:selected="${status == 'active'}">Active</option><option value="inactive" th:selected="${status == 'inactive'}">Inactive</option></select></div>
+      <div class="field"><label for="sort">Sort by</label>
+        <select id="sort" name="sort"><option value="recent" th:selected="${sort == 'recent'}">Newest first</option><option value="name" th:selected="${sort == 'name'}">Name A-Z</option></select></div>
+      <button class="btn" type="submit">Apply</button>
+    </form>
+    <div class="table-wrap">
+      <table class="table" th:if="${page.hasContent()}">
+        <thead><tr><th>Patient ID</th><th>Name</th><th>Age / Gender</th><th>Contact</th><th>Registered</th><th>Status</th><th></th></tr></thead>
+        <tbody><tr th:each="p : ${page.content}">
+          <td class="nowrap" th:text="${p.patientCode}">PAT000001</td>
+          <td><a th:href="@{/patients/{id}(id=${p.id})}" th:text="${p.fullName}"><strong>Name</strong></a></td>
+          <td th:text="${p.age + ' / ' + #strings.capitalize(#strings.toLowerCase(p.gender))}">30 / Male</td>
+          <td><div th:text="${p.phone}">phone</div><div class="muted small" th:text="${p.email}">email</div></td>
+          <td class="nowrap" th:text="${#temporals.format(p.registeredAt, 'dd MMM yyyy')}">date</td>
+          <td><span class="pill" th:classappend="${p.active} ? 'pill-active' : 'pill-inactive'" th:text="${p.active} ? 'Active' : 'Inactive'">Active</span></td>
+          <td><div class="row-actions">
+            <a class="btn btn-outline btn-sm" th:href="@{/patients/{id}(id=${p.id})}">Profile</a>
+            <a class="btn btn-ghost btn-sm" sec:authorize="hasAnyRole('ADMIN','RECEPTIONIST')" th:href="@{/appointments/new(patientId=${p.id})}">Book</a>
+          </div></td></tr></tbody>
+      </table>
+      <th:block th:unless="${page.hasContent()}"><div th:replace="~{fragments/ui :: empty('No patients found','Try a different search, or register a new patient.')}"></div></th:block>
+    </div>
+    <div th:replace="~{fragments/ui :: pager(${page})}"></div>
+  </div>
+</main>
+</body>
+</html>

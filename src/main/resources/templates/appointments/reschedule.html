@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/layout :: layout(~{::title}, ~{::main})}">
+<head><title>Reschedule appointment - MediCare</title></head>
+<body>
+<main>
+  <div class="pagehead"><div><nav th:replace="~{fragments/ui :: crumbs('Appointments','Reschedule')}"></nav><h1>Reschedule appointment</h1></div></div>
+  <form class="card" style="max-width:640px" method="post" th:action="@{/appointments/{id}/reschedule(id=${appointment.id})}" data-booking th:data-exclude="${appointment.id}">
+    <div class="form-section">
+      <dl class="kv"><dt>Appointment</dt><dd th:text="${appointment.appointmentCode}">APT</dd><dt>Patient</dt><dd th:text="${appointment.patient.fullName}">p</dd><dt>Doctor</dt><dd th:text="${appointment.doctor.name + ' · ' + appointment.department.name}">doc</dd>
+        <dt>Current slot</dt><dd th:text="${#temporals.format(appointment.appointmentDate,'dd MMM yyyy') + ' at ' + #temporals.format(appointment.appointmentTime,'hh:mm a')}">now</dd></dl>
+      <input type="hidden" id="doctorId" th:value="${appointment.doctor.id}">
+    </div>
+    <div class="form-section">
+      <div class="field" style="max-width:240px"><label for="date">New date</label><input id="date" name="date" type="date" th:min="${#temporals.format(#temporals.createToday(), 'yyyy-MM-dd')}" required></div>
+      <label>Available time slots</label><div class="slots" id="slots"></div><input type="hidden" id="time" name="time">
+    </div>
+    <div class="form-actions"><a class="btn btn-outline" th:href="@{/appointments}">Back</a><button class="btn" type="submit">Confirm new time</button></div>
+  </form>
+</main>
+</body>
+</html>

@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security" th:replace="~{fragments/layout :: layout(~{::title}, ~{::main})}">
+<head><title>Doctors - MediCare</title></head>
+<body>
+<main>
+  <div class="pagehead">
+    <div><nav th:replace="~{fragments/ui :: crumbs('Doctors','Directory')}"></nav><h1>Doctors</h1></div>
+    <div class="actions">
+      <div class="seg" role="group" aria-label="View"><a th:href="@{/doctors(view='cards', q=${q}, departmentId=${departmentId})}" th:classappend="${view == 'cards'} ? 'on'">Cards</a><a th:href="@{/doctors(view='table', q=${q}, departmentId=${departmentId})}" th:classappend="${view == 'table'} ? 'on'">Table</a></div>
+      <a class="btn" sec:authorize="hasRole('ADMIN')" th:href="@{/doctors/new}"><svg class="ic"><use href="#i-plus"/></svg> Add doctor</a>
+    </div>
+  </div>
+  <div class="card" style="margin-bottom:20px">
+    <form class="filters" method="get" th:action="@{/doctors}" style="border:0">
+      <input type="hidden" name="view" th:value="${view}">
+      <div class="field grow"><label for="q">Search</label><input id="q" type="search" name="q" th:value="${q}" placeholder="Name or specialization"></div>
+      <div class="field"><label for="dep">Department</label><select id="dep" name="departmentId"><option value="">All departments</option><option th:each="d : ${departments}" th:value="${d.id}" th:text="${d.name}" th:selected="${departmentId != null and departmentId == d.id}">Dept</option></select></div>
+      <button class="btn" type="submit">Filter</button>
+    </form>
+  </div>
+
+  <div class="grid g3" th:if="${view == 'cards' and page.hasContent()}">
+    <div class="card dcard" th:each="d : ${page.content}">
+      <div class="top"><span class="avatar" th:text="${#strings.substring(d.name, d.name.startsWith('Dr. ') ? 4 : 0, d.name.startsWith('Dr. ') ? 5 : 1)}">A</span>
+        <div><strong th:text="${d.name}">Dr. Name</strong><div class="muted small" th:text="${d.specialization}">Spec</div></div>
+        <span class="pill" style="margin-left:auto" th:classappend="${!d.active} ? 'pill-inactive' : ${'pill-' + #strings.toLowerCase(d.availability)}" th:text="${!d.active} ? 'Inactive' : ${#strings.replace(d.availability, '_', ' ')}">Available</span></div>
+      <div class="small muted" th:text="${d.department.name + ' · ' + d.qualification}">dept</div>
+      <div class="small">Days: <span th:text="${d.availableDays}">MON</span> &middot; <span th:text="${#temporals.format(d.startTime,'hh:mm a') + ' - ' + #temporals.format(d.endTime,'hh:mm a')}">hours</span></div>
+      <div class="foot"><strong>Fee <span th:replace="~{fragments/ui :: money(${d.consultationFee})}"></span></strong>
+        <span class="actions"><a class="btn btn-outline btn-sm" th:href="@{/doctors/{id}(id=${d.id})}">Profile</a><a class="btn btn-sm" th:href="@{/appointments/new}">Book</a></span></div>
+    </div>
+  </div>
+
+  <div class="card" th:if="${view == 'table' and page.hasContent()}"><div class="table-wrap">
+    <table class="table"><thead><tr><th>Code</th><th>Doctor</th><th>Department</th><th>Specialization</th><th class="num">Fee</th><th>Status</th><th></th></tr></thead>
+      <tbody><tr th:each="d : ${page.content}"><td th:text="${d.doctorCode}">DOC</td><td><a th:href="@{/doctors/{id}(id=${d.id})}" th:text="${d.name}">Dr</a></td><td th:text="${d.department.name}">dept</td><td th:text="${d.specialization}">spec</td>
+        <td class="num"><span th:replace="~{fragments/ui :: money(${d.consultationFee})}"></span></td>
+        <td><span class="pill" th:classappend="${!d.active} ? 'pill-inactive' : ${'pill-' + #strings.toLowerCase(d.availability)}" th:text="${!d.active} ? 'Inactive' : ${#strings.replace(d.availability, '_', ' ')}">x</span></td>
+        <td class="right"><a class="btn btn-outline btn-sm" th:href="@{/doctors/{id}(id=${d.id})}">Open</a> <a class="btn btn-ghost btn-sm" sec:authorize="hasRole('ADMIN')" th:href="@{/doctors/{id}/edit(id=${d.id})}">Edit</a></td></tr></tbody></table></div></div>
+
+  <div class="card" th:unless="${page.hasContent()}"><div th:replace="~{fragments/ui :: empty('No doctors found','Adjust your filters.')}"></div></div>
+  <div th:replace="~{fragments/ui :: pager(${page})}"></div>
+</main>
+</body>
+</html>

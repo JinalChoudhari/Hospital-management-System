@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/layout :: layout(~{::title}, ~{::main})}">
+<head><title>Staff account - MediCare</title></head>
+<body>
+<main>
+  <div class="pagehead"><div><nav th:replace="~{fragments/ui :: crumbs('Staff', ${editing != null ? 'Edit staff' : 'Add staff'})}"></nav><h1 th:text="${editing != null ? 'Edit staff account' : 'Add staff account'}">Staff</h1></div></div>
+  <form class="card" style="max-width:760px" method="post" th:object="${form}" th:action="${editing != null} ? @{/staff/{id}/edit(id=${form.id})} : @{/staff/new}" novalidate>
+    <div class="form-section"><div class="fg">
+      <div class="field"><label for="fullName">Full name <span class="req">*</span></label><input id="fullName" th:field="*{fullName}"><small class="err" th:if="${#fields.hasErrors('fullName')}" th:errors="*{fullName}"></small></div>
+      <div class="field"><label for="email">Login email <span class="req">*</span></label><input id="email" type="email" th:field="*{email}" th:readonly="${editing != null}"><small class="err" th:if="${#fields.hasErrors('email')}" th:errors="*{email}"></small></div>
+      <div class="field"><label for="role">Role <span class="req">*</span></label><select id="role" th:field="*{role}"><option value="RECEPTIONIST">Receptionist</option><option value="ADMIN">Admin</option></select>
+        <div class="hint">Doctors are added from the Doctors module, patients from Patient registration.</div></div>
+      <div class="field"><label for="password" th:text="${editing != null ? 'Reset password (optional)' : 'Password *'}">Password</label><input id="password" type="password" th:field="*{password}" autocomplete="new-password"><div class="hint">Min 8 characters with upper case, lower case and a digit.</div></div>
+      <div class="field"><label for="departmentId">Department</label><select id="departmentId" th:field="*{departmentId}"><option value="">None</option><option th:each="d : ${departments}" th:value="${d.id}" th:text="${d.name}">D</option></select></div>
+      <div class="field"><label for="designation">Designation</label><input id="designation" th:field="*{designation}"></div>
+      <div class="field"><label for="phone">Phone</label><input id="phone" th:field="*{phone}"></div>
+      <div class="field"><label for="address">Address</label><input id="address" th:field="*{address}"></div>
+    </div></div>
+    <div class="form-actions"><a class="btn btn-outline" th:href="@{/staff}">Cancel</a><button class="btn" type="submit">Save</button></div>
+  </form>
+</main>
+</body>
+</html>

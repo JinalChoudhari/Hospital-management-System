@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Something went wrong - MediCare</title>
+  <link rel="stylesheet" th:href="@{/css/app.css}">
+</head>
+<body>
+<div class="card" style="max-width:520px;margin:12vh auto">
+  <div class="empty" style="padding:48px 24px">
+    <strong style="font-size:1.3rem" th:text="${status == 404} ? 'Page not found' : 'Something went wrong'">Something went wrong</strong>
+    <p th:text="${status == 404} ? 'The page or record you asked for does not exist.' : 'An unexpected error occurred. Please try again.'"></p>
+    <a class="btn" th:href="@{/dashboard}">Go to dashboard</a>
+  </div>
+</div>
+</body>
+</html>

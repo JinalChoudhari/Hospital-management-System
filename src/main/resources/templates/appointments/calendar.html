@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security" th:replace="~{fragments/layout :: layout(~{::title}, ~{::main})}">
+<head><title>Appointments - MediCare</title></head>
+<body>
+<main>
+  <div class="pagehead">
+    <div><nav th:replace="~{fragments/ui :: crumbs('Appointments','Calendar')}"></nav><h1>Appointments</h1></div>
+    <div class="actions"><a class="btn btn-outline" th:href="@{/appointments/list}">List view</a>
+      <a class="btn" sec:authorize="hasAnyRole('ADMIN','RECEPTIONIST')" th:href="@{/appointments/new}"><svg class="ic"><use href="#i-plus"/></svg> Book appointment</a></div>
+  </div>
+
+  <div class="sum-row">
+    <div class="sum"><b th:text="${summary.today}">0</b><span>Today</span></div>
+    <div class="sum"><b th:text="${summary.upcoming}">0</b><span>Upcoming</span></div>
+    <div class="sum"><b th:text="${summary.completed}">0</b><span>Completed this month</span></div>
+    <div class="sum"><b th:text="${summary.cancelled}">0</b><span>Cancelled this month</span></div>
+  </div>
+
+  <div class="cal-wrap">
+    <div class="card" id="calendar">
+      <div class="cal-bar">
+        <button type="button" class="btn btn-outline btn-sm" id="cal-prev" aria-label="Previous">&lsaquo;</button>
+        <button type="button" class="btn btn-outline btn-sm" id="cal-today">Today</button>
+        <button type="button" class="btn btn-outline btn-sm" id="cal-next" aria-label="Next">&rsaquo;</button>
+        <div class="cal-title" id="cal-title">Calendar</div>
+        <div class="seg" style="margin-left:auto"><a href="javascript:void(0)" data-view="day" role="button">Day</a><a href="javascript:void(0)" data-view="week" role="button">Week</a><a href="javascript:void(0)" data-view="month" role="button" class="on">Month</a></div>
+      </div>
+      <div class="cal-bar" sec:authorize="hasAnyRole('ADMIN','RECEPTIONIST')" style="gap:12px">
+        <select id="fDept" style="width:auto" aria-label="Department"><option value="">All departments</option><option th:each="d : ${departments}" th:value="${d.id}" th:text="${d.name}">Dept</option></select>
+        <select id="fDoctor" style="width:auto" aria-label="Doctor"><option value="">All doctors</option><option th:each="d : ${doctorList}" th:value="${d.id}" th:text="${d.name}">Doctor</option></select>
+        <span class="legend"><span><i style="background:#DDF4E9;border-color:#16A36A"></i>Confirmed/completed</span><span><i style="background:#FCF1DC;border-color:#E9A23B"></i>Pending</span><span><i style="background:#FBE3E5;border-color:#D9535D"></i>Cancelled</span></span>
+      </div>
+      <div id="cal-body"></div>
+    </div>
+    <aside class="card side-panel" id="cal-panel" aria-live="polite">
+      <div th:replace="~{fragments/ui :: empty('Select an appointment','Click an appointment in the calendar to see its details and actions.')}"></div>
+    </aside>
+  </div>
+</main>
+</body>
+</html>

@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security" th:replace="~{fragments/layout :: layout(~{::title}, ~{::main})}">
+<head><title>Lab report - MediCare</title></head>
+<body>
+<main>
+  <div class="pagehead"><div><nav th:replace="~{fragments/ui :: crumbs('Laboratory','Report')}"></nav><h1>Laboratory report</h1></div>
+    <div class="actions"><button type="button" class="btn btn-outline" data-print><svg class="ic"><use href="#i-print"/></svg> Print</button>
+      <form sec:authorize="hasRole('DOCTOR')" th:if="${req.status.name() == 'COMPLETED' and req.result != null and !req.result.reviewed and req.doctor.user.id == me.id}" th:action="@{/lab/{id}/review(id=${req.id})}" method="post" class="inline-form" data-confirm="Mark this result as reviewed? It will become visible to the patient."><button class="btn">Mark as reviewed</button></form></div></div>
+  <article class="doc">
+    <div class="doc-head"><div><h2 th:text="${hospitalName}">Hospital</h2><div class="muted small" th:text="${hospitalAddress}">a</div><div class="muted small" th:text="${hospitalPhone}">p</div></div><div class="right"><strong>Laboratory report</strong><div class="small muted" th:text="${#temporals.format(req.requestedAt,'dd MMM yyyy')}">d</div></div></div>
+    <div class="grid g2" style="margin-bottom:16px">
+      <dl class="kv"><dt>Patient</dt><dd th:text="${req.patient.fullName}">p</dd><dt>Patient ID</dt><dd th:text="${req.patient.patientCode}">id</dd><dt>Age / Gender</dt><dd th:text="${req.patient.age + ' / ' + #strings.capitalize(#strings.toLowerCase(req.patient.gender))}">a</dd></dl>
+      <dl class="kv"><dt>Test</dt><dd><strong th:text="${req.test.name}">t</strong></dd><dt>Requested by</dt><dd th:text="${req.doctor.name}">d</dd><dt>Status</dt><dd><span th:replace="~{fragments/ui :: pill(${req.status})}"></span></dd></dl>
+    </div>
+    <th:block th:if="${req.result != null}">
+      <h3>Result</h3><pre style="white-space:pre-wrap;font:inherit;background:#FAFDFD;border:1px solid var(--line);border-radius:8px;padding:14px;margin:8px 0 14px" th:text="${req.result.resultText != null ? req.result.resultText : 'See attached file.'}">values</pre>
+      <p th:if="${req.result.attachmentName != null}"><a class="btn btn-outline btn-sm no-print" th:href="@{/lab/{id}/attachment(id=${req.id})}" target="_blank" rel="noopener">Open attachment: <span th:text="${req.result.attachmentName}">file</span></a></p>
+      <p class="small muted">Completed <span th:text="${#temporals.format(req.result.completedAt,'dd MMM yyyy, hh:mm a')}">d</span> by <span th:text="${req.result.enteredBy}">x</span>
+        <span th:if="${req.result.reviewed}"> &middot; Reviewed by <span th:text="${req.result.reviewedBy.name}">Dr</span> on <span th:text="${#temporals.format(req.result.reviewedAt,'dd MMM yyyy')}">d</span></span>
+        <span th:unless="${req.result.reviewed}"> &middot; Awaiting doctor review</span></p>
+    </th:block>
+    <p th:if="${req.result == null}" class="muted">The result is not available yet.</p>
+    <p class="muted small">Values are reported as measured. Clinical interpretation must be done by the treating doctor.</p>
+  </article>
+</main>
+</body>
+</html>

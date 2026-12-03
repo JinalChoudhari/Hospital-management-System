@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/layout :: layout(~{::title}, ~{::main})}">
+<head><title>My appointments - MediCare</title></head>
+<body>
+<main>
+  <div class="pagehead"><div><nav th:replace="~{fragments/ui :: crumbs('My care','Appointments')}"></nav><h1>My appointments</h1></div><div class="actions"><a class="btn" th:href="@{/portal/book}"><svg class="ic"><use href="#i-plus"/></svg> Book new</a></div></div>
+  <div class="card"><div class="table-wrap">
+    <table class="table" th:if="${not #lists.isEmpty(appointments)}"><thead><tr><th>Date &amp; time</th><th>Doctor</th><th>Department</th><th>Reason</th><th>Status</th><th></th></tr></thead>
+      <tbody><tr th:each="a : ${appointments}"><td class="nowrap" th:text="${#temporals.format(a.appointmentDate,'EEE, dd MMM yyyy') + ' · ' + #temporals.format(a.appointmentTime,'hh:mm a')}">d</td><td th:text="${a.doctor.name}">doc</td><td th:text="${a.department.name}">dep</td><td th:text="${a.reason}">r</td><td><span th:replace="~{fragments/ui :: pill(${a.status})}"></span></td>
+        <td><div class="row-actions" th:if="${a.status.name() == 'PENDING' or a.status.name() == 'CONFIRMED'}">
+          <a class="btn btn-outline btn-sm" th:href="@{/appointments/{id}/reschedule(id=${a.id})}">Reschedule</a>
+          <form th:action="@{/appointments/{id}/cancel(id=${a.id})}" method="post" class="inline-form" data-confirm="Cancel this appointment?"><button class="btn btn-danger btn-sm">Cancel</button></form></div></td></tr></tbody></table>
+    <th:block th:if="${#lists.isEmpty(appointments)}"><div th:replace="~{fragments/ui :: empty('No appointments yet','Book your first appointment to get started.')}"></div></th:block></div></div>
+</main>
+</body>
+</html>

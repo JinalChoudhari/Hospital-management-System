@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/layout :: layout(~{::title}, ~{::main})}">
+<head><title>Book appointment - MediCare</title></head>
+<body>
+<main>
+  <div class="pagehead"><div><nav th:replace="~{fragments/ui :: crumbs('Appointments','Book appointment')}"></nav><h1>Book an appointment</h1></div></div>
+  <form class="card" style="max-width:860px" method="post" th:object="${form}" th:action="@{${action}}" data-booking th:data-doctor="${form.doctorId}" th:data-time="${form.time}" novalidate>
+    <div class="form-section"><h3>1. Patient</h3>
+      <p th:if="${patientLocked}" class="muted" style="margin:0">This appointment is for your own record.</p>
+      <th:block th:unless="${patientLocked}">
+        <div class="picker" data-picker th:data-label="${selectedPatient != null ? selectedPatient.fullName + ' (' + selectedPatient.patientCode + ')' : ''}">
+          <input type="hidden" name="patientId" th:value="${form.patientId}">
+          <div class="picker-chosen"><span></span><button type="button" class="btn btn-ghost btn-sm">Change</button></div>
+          <input type="search" data-picker-input placeholder="Search patient by ID, name or phone" autocomplete="off" aria-label="Search patient">
+          <div class="picker-list" hidden></div>
+        </div>
+        <small class="err" th:if="${#fields.hasErrors('patientId')}" th:errors="*{patientId}"></small>
+        <div class="hint">Not registered yet? <a th:href="@{/patients/new}">Register the patient first</a>.</div>
+      </th:block>
+    </div>
+    <div class="form-section"><h3>2. Department &amp; doctor</h3><div class="fg">
+      <div class="field"><label for="departmentId">Department <span class="req">*</span></label>
+        <select id="departmentId" name="departmentId"><option value="">Select department</option><option th:each="d : ${departments}" th:value="${d.id}" th:text="${d.name}" th:selected="${form.departmentId != null and form.departmentId == d.id}">Dept</option></select>
+        <small class="err" th:if="${#fields.hasErrors('departmentId')}" th:errors="*{departmentId}"></small></div>
+      <div class="field"><label for="doctorId">Doctor <span class="req">*</span></label>
+        <select id="doctorId" name="doctorId"><option value="">Select doctor</option></select>
+        <small class="err" th:if="${#fields.hasErrors('doctorId')}" th:errors="*{doctorId}"></small><div class="hint" id="feeInfo"></div></div>
+    </div></div>
+    <div class="form-section"><h3>3. Date &amp; time</h3>
+      <div class="field" style="max-width:240px"><label for="date">Date <span class="req">*</span></label><input id="date" name="date" type="date" th:value="${form.date}" th:min="${today}" required>
+        <small class="err" th:if="${#fields.hasErrors('date')}" th:errors="*{date}"></small></div>
+      <label>Available time slots <span class="req">*</span></label>
+      <div class="slots" id="slots" role="group" aria-label="Available time slots"></div>
+      <input type="hidden" id="time" name="time" th:value="${form.time}">
+      <small class="err" th:if="${#fields.hasErrors('time')}" th:errors="*{time}"></small>
+    </div>
+    <div class="form-section"><h3>4. Reason for visit</h3><div class="fg">
+      <div class="field full"><label for="reason">Reason</label><input id="reason" th:field="*{reason}" placeholder="e.g. Fever and cough for 3 days"></div>
+      <div class="field full"><label for="notes">Additional notes</label><textarea id="notes" th:field="*{notes}"></textarea></div>
+    </div></div>
+    <div class="form-actions"><a class="btn btn-outline" th:href="${patientLocked} ? @{/dashboard} : @{/appointments}">Cancel</a><button class="btn" type="submit" th:text="${patientLocked} ? 'Request appointment' : 'Book appointment'">Book</button></div>
+  </form>
+</main>
+</body>
+</html>

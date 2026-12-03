@@ -1,0 +1,14 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/layout :: layout(~{::title}, ~{::main})}">
+<head><title>My lab reports - MediCare</title></head>
+<body>
+<main>
+  <div class="pagehead"><div><nav th:replace="~{fragments/ui :: crumbs('My care','Lab reports')}"></nav><h1>My lab reports</h1></div></div>
+  <div class="card" style="margin-bottom:20px"><div class="card-h"><h2>Available reports</h2></div>
+    <ul class="list" th:if="${not #lists.isEmpty(reports)}"><li th:each="r : ${reports}"><div><strong th:text="${r.test.name}">t</strong><div class="meta" th:text="${r.doctor.name + ' · ' + #temporals.format(r.requestedAt,'dd MMM yyyy')}">d</div></div><a class="btn btn-outline btn-sm" th:href="@{/lab/{id}(id=${r.id})}">Open report</a></li></ul>
+    <th:block th:if="${#lists.isEmpty(reports)}"><div th:replace="~{fragments/ui :: empty('No reports available yet','Reports appear here after your doctor reviews them.')}"></div></th:block></div>
+  <div class="card" th:if="${not #lists.isEmpty(pending)}"><div class="card-h"><h2>In progress</h2></div>
+    <ul class="list"><li th:each="r : ${pending}"><div><strong th:text="${r.test.name}">t</strong><div class="meta" th:text="${#temporals.format(r.requestedAt,'dd MMM yyyy')}">d</div></div><span th:replace="~{fragments/ui :: pill(${r.status})}"></span></li></ul></div>
+</main>
+</body>
+</html>

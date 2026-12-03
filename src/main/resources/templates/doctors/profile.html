@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security" th:replace="~{fragments/layout :: layout(~{::title}, ~{::main})}">
+<head><title>Doctor profile - MediCare</title></head>
+<body>
+<main>
+  <div class="pagehead"><div><nav th:replace="~{fragments/ui :: crumbs('Doctors', ${doctor.name})}"></nav><h1>Doctor profile</h1></div>
+    <div class="actions" sec:authorize="hasRole('ADMIN')">
+      <a class="btn btn-outline" th:href="@{/doctors/{id}/edit(id=${doctor.id})}">Edit</a>
+      <form th:action="@{/doctors/{id}/toggle(id=${doctor.id})}" method="post" class="inline-form" th:attr="data-confirm=${doctor.active ? 'Deactivate this doctor? They will no longer be able to sign in or be booked.' : 'Reactivate this doctor?'}"><button class="btn btn-danger" th:text="${doctor.active} ? 'Deactivate' : 'Reactivate'">Deactivate</button></form>
+    </div></div>
+  <div class="card">
+    <div class="profile-head">
+      <span class="avatar big" th:text="${#strings.substring(doctor.name, doctor.name.startsWith('Dr. ') ? 4 : 0, doctor.name.startsWith('Dr. ') ? 5 : 1)}">A</span>
+      <div><h2 th:text="${doctor.name}">Dr</h2><div class="muted" th:text="${doctor.specialization + ' · ' + doctor.department.name}">spec</div>
+        <span class="pill" th:classappend="${!doctor.active} ? 'pill-inactive' : ${'pill-' + #strings.toLowerCase(doctor.availability)}" th:text="${!doctor.active} ? 'Inactive' : ${#strings.replace(doctor.availability, '_', ' ')}">x</span></div>
+      <div class="facts"><div><small>Doctor ID</small><span th:text="${doctor.doctorCode}">DOC</span></div><div><small>Fee</small><span th:replace="~{fragments/ui :: money(${doctor.consultationFee})}"></span></div><div><small>Phone</small><span th:text="${doctor.phone != null ? doctor.phone : '-'}">p</span></div></div>
+    </div>
+    <div class="tabs" data-tabs><button type="button" class="tab" data-tab="profile">Profile</button><button type="button" class="tab" data-tab="schedule">Schedule</button><button type="button" class="tab" data-tab="appointments">Appointments</button><button type="button" class="tab" data-tab="performance">Performance Overview</button></div>
+  </div>
+  <div class="card" style="margin-top:-1px">
+    <div class="tab-panel" id="tab-profile"><div class="card-b"><dl class="kv"><dt>Email</dt><dd th:text="${doctor.user.email}">e</dd><dt>Qualification</dt><dd th:text="${doctor.qualification}">q</dd><dt>Department</dt><dd th:text="${doctor.department.name}">d</dd><dt>Specialization</dt><dd th:text="${doctor.specialization}">s</dd></dl></div></div>
+    <div class="tab-panel" id="tab-schedule"><div class="card-b">
+      <div class="checks" style="margin-bottom:12px"><span th:each="d : ${days}" class="pill" th:classappend="${doctor.dayList.contains(d)} ? 'pill-active' : ''" th:text="${d}">MON</span></div>
+      <dl class="kv"><dt>Hours</dt><dd th:text="${#temporals.format(doctor.startTime,'hh:mm a') + ' - ' + #temporals.format(doctor.endTime,'hh:mm a')}">h</dd><dt>Slot length</dt><dd th:text="${doctor.slotMinutes + ' minutes'}">30</dd></dl></div></div>
+    <div class="tab-panel" id="tab-appointments"><div class="table-wrap">
+      <table class="table" th:if="${not #lists.isEmpty(appointments)}"><thead><tr><th>Date</th><th>Patient</th><th>Reason</th><th>Status</th></tr></thead>
+        <tbody><tr th:each="a : ${appointments}"><td class="nowrap" th:text="${#temporals.format(a.appointmentDate,'dd MMM yyyy') + ', ' + #temporals.format(a.appointmentTime,'hh:mm a')}">d</td><td><a th:href="@{/patients/{id}(id=${a.patient.id})}" th:text="${a.patient.fullName}">p</a></td><td th:text="${a.reason}">r</td><td><span th:replace="~{fragments/ui :: pill(${a.status})}"></span></td></tr></tbody></table>
+      <th:block th:if="${#lists.isEmpty(appointments)}"><div th:replace="~{fragments/ui :: empty('No appointments in this window','Showing the last 30 and next 60 days.')}"></div></th:block></div></div>
+    <div class="tab-panel" id="tab-performance"><div class="card-b"><div class="statbar" style="margin:0">
+      <div class="stat"><div class="label">Appointments (window)</div><div class="value teal" th:text="${totalAppointments}">0</div></div><div class="stat"><div class="label">Completed</div><div class="value" th:text="${completed}">0</div></div>
+      <div class="stat"><div class="label">Cancelled</div><div class="value err" th:text="${cancelled}">0</div></div><div class="stat"><div class="label">Distinct patients</div><div class="value" th:text="${patientCount}">0</div></div></div></div></div>
+  </div>
+</main>
+</body>
+</html>

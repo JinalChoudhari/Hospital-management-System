@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/layout :: layout(~{::title}, ~{::main})}">
+<head><title>Staff - MediCare</title></head>
+<body>
+<main>
+  <div class="pagehead"><div><nav th:replace="~{fragments/ui :: crumbs('Staff / Settings','Staff and user accounts')}"></nav><h1>Staff &amp; user accounts</h1></div><div class="actions"><a class="btn" th:href="@{/staff/new}"><svg class="ic"><use href="#i-plus"/></svg> Add staff</a></div></div>
+  <div class="card">
+    <form class="filters" method="get" th:action="@{/staff}">
+      <div class="field grow"><label for="q">Search</label><input id="q" type="search" name="q" th:value="${q}" placeholder="Name or email"></div>
+      <div class="field"><label for="role">Role</label><select id="role" name="role"><option value="">All roles</option><option th:each="r : ${roles}" th:value="${r}" th:text="${#strings.capitalize(#strings.toLowerCase(r))}" th:selected="${r == role}">R</option></select></div>
+      <button class="btn" type="submit">Filter</button></form>
+    <div class="table-wrap">
+      <table class="table" th:if="${page.hasContent()}"><thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Department / designation</th><th>Status</th><th></th></tr></thead>
+        <tbody><tr th:each="u : ${page.content}"><td><strong th:text="${u.fullName}">n</strong></td><td th:text="${u.email}">e</td><td th:text="${#strings.capitalize(#strings.toLowerCase(u.role))}">r</td>
+          <td><span th:if="${details.get(u.id) != null}" th:text="${(details.get(u.id).department != null ? details.get(u.id).department.name + ' · ' : '') + (details.get(u.id).designation != null ? details.get(u.id).designation : '')}">d</span><span th:if="${details.get(u.id) == null}" class="muted">-</span></td>
+          <td><span th:replace="~{fragments/ui :: pill(${u.status})}"></span></td>
+          <td><div class="row-actions"><a class="btn btn-outline btn-sm" th:if="${u.role.name() == 'ADMIN' or u.role.name() == 'RECEPTIONIST'}" th:href="@{/staff/{id}/edit(id=${u.id})}">Edit</a>
+            <form th:if="${u.id != me.id}" th:action="@{/staff/{id}/toggle(id=${u.id})}" method="post" class="inline-form" th:attr="data-confirm=${u.active ? 'Deactivate this account? The user will be signed out and unable to log in.' : 'Reactivate this account?'}"><button class="btn btn-ghost btn-sm" th:text="${u.active} ? 'Deactivate' : 'Activate'">Deactivate</button></form></div></td></tr></tbody></table>
+      <th:block th:unless="${page.hasContent()}"><div th:replace="~{fragments/ui :: empty('No users found','')}"></div></th:block>
+    </div>
+    <div th:replace="~{fragments/ui :: pager(${page})}"></div>
+  </div>
+</main>
+</body>
+</html>

@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security" th:replace="~{fragments/layout :: layout(~{::title}, ~{::main})}">
+<head><title>Rooms &amp; beds - MediCare</title></head>
+<body>
+<main>
+  <div class="pagehead"><div><nav th:replace="~{fragments/ui :: crumbs('Admissions','Rooms and beds')}"></nav><h1>Rooms &amp; bed map</h1></div>
+    <div class="actions"><a class="btn btn-outline" th:href="@{/admissions}">Admissions list</a><a class="btn" sec:authorize="hasAnyRole('ADMIN','RECEPTIONIST')" th:href="@{/admissions/new}">Admit patient</a></div></div>
+  <div class="grid g-main">
+    <div class="card">
+      <form class="filters" method="get" th:action="@{/admissions/beds}">
+        <div class="field"><label for="type">Room type</label><select id="type" name="type"><option value="">All</option><option th:each="t : ${roomTypes}" th:value="${t}" th:text="${#strings.capitalize(#strings.toLowerCase(t))}" th:selected="${t == type}">T</option></select></div>
+        <div class="field"><label for="ward">Ward</label><select id="ward" name="ward"><option value="">All</option><option th:each="w : ${wards}" th:value="${w}" th:text="${w}" th:selected="${w == ward}">W</option></select></div>
+        <div class="field"><label for="status">Availability</label><select id="status" name="status"><option value="">All beds</option><option th:each="s : ${bedStatuses}" th:value="${s}" th:text="${#strings.capitalize(#strings.toLowerCase(s))}" th:selected="${s == status}">S</option></select></div>
+        <button class="btn" type="submit">Filter</button>
+        <div class="legend" style="margin-left:auto"><span><i style="border-color:#9EDBBF;background:#EFFAF4"></i>Available</span><span><i style="border-color:#EBA3A9;background:#FDF0F1"></i>Occupied</span><span><i style="border-color:#EFCD8F;background:#FFF8EA"></i>Reserved</span><span><i style="border-color:#C7D1D6;background:#F2F5F6"></i>Maintenance</span></div>
+      </form>
+      <div th:each="r : ${rooms}" class="room">
+        <div class="room-h"><div><strong th:text="${'Room ' + r.roomNumber}">Room</strong> <span class="muted small" th:text="${(r.ward != null ? r.ward + ' · ' : '') + r.type}">ward</span></div><span class="muted small" th:text="${'₹' + r.dailyRate + ' / day'}">rate</span></div>
+        <div class="beds">
+          <button type="button" th:each="b : ${r.beds}" class="bed" th:classappend="${b.status.name()} + (${status != null and status != b.status} ? ' dim' : '')"
+                  th:attr="data-id=${b.id},data-label=${b.label},data-type=${r.type},data-ward=${r.ward},data-rate=${r.dailyRate},data-status=${b.status},
+                           data-patient=${occupancy.get(b.id) != null ? occupancy.get(b.id).patient.fullName : ''},data-admission=${occupancy.get(b.id) != null ? occupancy.get(b.id).id : ''},
+                           data-code=${occupancy.get(b.id) != null ? occupancy.get(b.id).admissionCode : ''},data-doctor=${occupancy.get(b.id) != null ? occupancy.get(b.id).doctor.name : ''},
+                           data-since=${occupancy.get(b.id) != null ? #temporals.format(occupancy.get(b.id).admittedAt,'dd MMM yyyy') : ''}">
+            <b th:text="${b.bedNumber}">B1</b><small th:text="${b.status.name() == 'OCCUPIED' and occupancy.get(b.id) != null ? occupancy.get(b.id).patient.fullName : #strings.capitalize(#strings.toLowerCase(b.status))}">Available</small>
+          </button>
+          <span class="muted small" th:if="${#lists.isEmpty(r.beds)}">No beds in this room yet.</span>
+        </div>
+      </div>
+      <th:block th:if="${#lists.isEmpty(rooms)}"><div th:replace="~{fragments/ui :: empty('No rooms match','Change the filters or add a room.')}"></div></th:block>
+    </div>
+
+    <div class="stack">
+      <aside class="card" style="position:sticky;top:130px"><div class="card-b" id="bed-panel"><h3>Bed details</h3><p class="muted small">Select a bed to see its status and actions.</p></div></aside>
+      <form class="card" sec:authorize="hasRole('ADMIN')" th:action="@{/admissions/rooms}" method="post">
+        <div class="card-h"><h2>Add room</h2></div><div class="card-b">
+          <div class="field"><label for="rn">Room number</label><input id="rn" name="roomNumber" required maxlength="20"></div>
+          <div class="field"><label for="rw">Ward</label><input id="rw" name="ward" maxlength="60" placeholder="e.g. General Ward"></div>
+          <div class="fg"><div class="field"><label for="rt">Type</label><select id="rt" name="type"><option th:each="t : ${roomTypes}" th:value="${t}" th:text="${#strings.capitalize(#strings.toLowerCase(t))}">T</option></select></div>
+            <div class="field"><label for="rr">Daily rate (₹)</label><input id="rr" name="dailyRate" type="number" step="0.01" min="0" value="0" required></div></div>
+          <div class="field"><label for="rb">Number of beds</label><input id="rb" name="bedCount" type="number" min="0" max="20" value="2"></div>
+          <button class="btn btn-outline">Add room</button></div></form>
+      <form class="card" sec:authorize="hasRole('ADMIN')" th:action="@{/admissions/beds}" method="post">
+        <div class="card-h"><h2>Add bed to room</h2></div><div class="card-b">
+          <div class="field"><label for="ar">Room</label><select id="ar" name="roomId"><option th:each="r : ${allRooms}" th:value="${r.id}" th:text="${r.roomNumber}">R</option></select></div>
+          <div class="field"><label for="bn">Bed number</label><input id="bn" name="bedNumber" required maxlength="20" placeholder="e.g. B5"></div>
+          <button class="btn btn-outline">Add bed</button></div></form>
+    </div>
+  </div>
+</main>
+</body>
+</html>

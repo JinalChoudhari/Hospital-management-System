@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+
+<!-- status pill: <span th:replace="~{fragments/ui :: pill(${x.status})}"></span> -->
+<span th:fragment="pill(s)" class="pill" th:classappend="${'pill-' + #strings.toLowerCase(s)}" th:text="${#strings.replace(s, '_', ' ')}">STATUS</span>
+
+<!-- breadcrumbs -->
+<nav th:fragment="crumbs(section, current)" class="crumbs" aria-label="Breadcrumb">
+  <a th:href="@{/dashboard}">Home</a> / <span th:if="${section != null}"><span th:text="${section}">Section</span> / </span><strong th:text="${current}">Page</strong>
+</nav>
+
+<!-- money in rupees -->
+<span th:fragment="money(v)" class="nowrap" th:text="${'₹' + #numbers.formatDecimal(v, 1, 'COMMA', 2, 'POINT')}">₹0.00</span>
+
+<!-- empty state -->
+<div th:fragment="empty(title, hint)" class="empty"><strong th:text="${title}">Nothing here</strong><span th:text="${hint}">Hint</span></div>
+
+<!-- pagination (links keep current filters, see app.js) -->
+<nav th:fragment="pager(page)" class="pager" th:if="${page.totalPages > 1}" aria-label="Pagination">
+  <a href="#" th:if="${page.hasPrevious()}" th:attr="data-page=${page.number - 1}">&laquo; Prev</a>
+  <th:block th:each="i : ${#numbers.sequence(0, page.totalPages - 1)}">
+    <a href="#" th:if="${i == 0 or i == page.totalPages - 1 or (i >= page.number - 2 and i <= page.number + 2)}"
+       th:classappend="${i == page.number} ? 'current'" th:attr="data-page=${i}" th:text="${i + 1}">1</a>
+  </th:block>
+  <a href="#" th:if="${page.hasNext()}" th:attr="data-page=${page.number + 1}">Next &raquo;</a>
+  <span class="muted small" th:text="${page.totalElements + ' records'}"></span>
+</nav>
+
+</body>
+</html>

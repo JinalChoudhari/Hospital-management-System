@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/layout :: layout(~{::title}, ~{::main})}">
+<head><title>Admit patient - MediCare</title></head>
+<body>
+<main>
+  <div class="pagehead"><div><nav th:replace="~{fragments/ui :: crumbs('Admissions','Admit patient')}"></nav><h1>Admit patient</h1></div></div>
+  <form class="card" style="max-width:820px" method="post" th:object="${form}" th:action="@{/admissions/new}" novalidate>
+    <div class="form-section"><h3>1. Patient</h3>
+      <div class="picker" data-picker th:data-label="${selectedPatient != null ? selectedPatient.fullName + ' (' + selectedPatient.patientCode + ')' : ''}">
+        <input type="hidden" name="patientId" th:value="${form.patientId}">
+        <div class="picker-chosen"><span></span><button type="button" class="btn btn-ghost btn-sm">Change</button></div>
+        <input type="search" data-picker-input placeholder="Search patient by ID, name or phone" autocomplete="off" aria-label="Search patient">
+        <div class="picker-list" hidden></div></div>
+      <small class="err" th:if="${#fields.hasErrors('patientId')}" th:errors="*{patientId}"></small></div>
+    <div class="form-section"><h3>2. Bed &amp; responsible doctor</h3><div class="fg">
+      <div class="field"><label for="bedId">Available bed <span class="req">*</span></label>
+        <select id="bedId" th:field="*{bedId}"><option value="">Select bed</option><option th:each="b : ${beds}" th:value="${b.id}" th:text="${b.label + ' · ' + b.room.type + ' · ' + (b.room.ward != null ? b.room.ward : '') + ' · ₹' + b.room.dailyRate + '/day'}">bed</option></select>
+        <small class="err" th:if="${#fields.hasErrors('bedId')}" th:errors="*{bedId}"></small><div class="hint" th:if="${#lists.isEmpty(beds)}">No beds are currently available.</div></div>
+      <div class="field"><label for="doctorId">Responsible doctor <span class="req">*</span></label>
+        <select id="doctorId" th:field="*{doctorId}"><option value="">Select doctor</option><option th:each="d : ${doctorList}" th:value="${d.id}" th:text="${d.name + ' · ' + d.department.name}">doc</option></select>
+        <small class="err" th:if="${#fields.hasErrors('doctorId')}" th:errors="*{doctorId}"></small></div>
+    </div></div>
+    <div class="form-section"><h3>3. Admission details</h3>
+      <div class="field"><label for="reason">Reason for admission <span class="req">*</span></label><textarea id="reason" th:field="*{reason}"></textarea><small class="err" th:if="${#fields.hasErrors('reason')}" th:errors="*{reason}"></small></div>
+      <div class="field"><label for="nursing">Nursing assignment</label><input id="nursing" th:field="*{nursingAssignment}" placeholder="Assigned nurse / shift"></div></div>
+    <div class="form-actions"><a class="btn btn-outline" th:href="@{/admissions}">Cancel</a><button class="btn" type="submit">Admit patient</button></div>
+  </form>
+</main>
+</body>
+</html>

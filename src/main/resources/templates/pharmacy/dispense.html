@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/layout :: layout(~{::title}, ~{::main})}">
+<head><title>Dispense - MediCare</title></head>
+<body>
+<main>
+  <div class="pagehead"><div><nav th:replace="~{fragments/ui :: crumbs('Pharmacy','Dispense')}"></nav><h1>Dispense prescriptions</h1></div><div class="actions"><a class="btn btn-outline" th:href="@{/pharmacy}">Stock list</a></div></div>
+  <div class="alert alert-info">Stock is taken from the batch that expires first. Expired batches are never dispensed. Charges are added to the patient's bill automatically.</div>
+  <div class="grid g2">
+    <div class="card" th:each="p : ${prescriptions}">
+      <div class="card-h"><div><strong th:text="${p.patient.fullName}">Patient</strong> <span class="muted small" th:text="${p.patient.patientCode}">code</span><div class="muted small" th:text="${'Prescription #' + p.id + ' · ' + p.doctor.name + ' · ' + #temporals.format(p.createdAt,'dd MMM yyyy')}">info</div></div>
+        <a class="btn btn-ghost btn-sm" th:href="@{/prescriptions/{id}(id=${p.id})}">View</a></div>
+      <div class="table-wrap"><table class="table"><thead><tr><th>Medicine</th><th>Dosage</th><th class="num">Qty</th><th class="num">In stock</th><th></th></tr></thead>
+        <tbody><tr th:each="i : ${p.items}"><td th:text="${i.medicineName}">Med</td><td th:text="${i.dosage + ' ' + i.frequency}">d</td><td class="num" th:text="${i.quantity}">1</td>
+          <td class="num"><span th:if="${i.medicine != null}" th:text="${i.medicine.availableStock}" th:classappend="${i.medicine.availableStock < i.quantity} ? 'err'">0</span><span th:if="${i.medicine == null}" class="muted small">Not in catalogue</span></td>
+          <td><span class="pill pill-completed" th:if="${i.dispensed}">Dispensed</span><span class="pill pill-inactive" th:if="${!i.dispensed and i.medicine == null}">External</span></td></tr></tbody></table></div>
+      <div class="form-actions"><form th:action="@{/pharmacy/dispense/{id}(id=${p.id})}" method="post" data-confirm="Dispense all pending medicines on this prescription?"><button class="btn">Dispense pending items</button></form></div>
+    </div>
+  </div>
+  <div class="card" th:if="${#lists.isEmpty(prescriptions)}"><div th:replace="~{fragments/ui :: empty('Nothing to dispense','New prescriptions from doctors will appear here.')}"></div></div>
+
+  <div class="card" style="margin-top:20px"><div class="card-h"><h2>Recent stock movements</h2></div><div class="table-wrap">
+    <table class="table"><thead><tr><th>When</th><th>Medicine</th><th>Type</th><th class="num">Qty</th><th>Reference</th></tr></thead>
+      <tbody><tr th:each="m : ${movements}"><td class="nowrap" th:text="${#temporals.format(m.createdAt,'dd MMM, hh:mm a')}">d</td><td th:text="${m.medicine.name}">m</td><td th:text="${#strings.capitalize(#strings.toLowerCase(m.type))}">t</td><td class="num" th:text="${(m.quantity > 0 ? '+' : '') + m.quantity}">1</td><td th:text="${m.reference}">r</td></tr></tbody></table></div></div>
+</main>
+</body>
+</html>

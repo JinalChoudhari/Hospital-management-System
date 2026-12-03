@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sign in - MediCare</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Poppins:wght@500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" th:href="@{/css/app.css}">
+</head>
+<body>
+<div class="login">
+  <section class="login-art">
+    <div class="brand" style="color:#fff">
+      <span class="brand-mark" style="background:#fff"><svg viewBox="0 0 24 24" style="fill:#087F8C"><path d="M9 3h6v6h6v6h-6v6H9v-6H3V9h6z"/></svg></span>
+      <span>MediCare</span>
+    </div>
+    <div>
+      <h1>One calm place for every part of hospital care.</h1>
+      <ul>
+        <li>Appointments, consultations and prescriptions that stay connected</li>
+        <li>Beds, pharmacy stock and laboratory queues at a glance</li>
+        <li>Separate workspaces for admins, doctors, reception and patients</li>
+      </ul>
+    </div>
+    <p class="small" style="opacity:.8;margin:0">Educational demonstration system &middot; fictional data only</p>
+  </section>
+
+  <section class="login-form">
+    <div class="login-box">
+      <h2 style="font-size:1.6rem;margin-bottom:6px">Welcome back</h2>
+      <p class="muted">Sign in with your hospital account.</p>
+      <div class="alert alert-err" role="alert" th:if="${param.error}">Invalid email or password, or the account is inactive.</div>
+      <div class="alert alert-info" th:if="${param.logout}">You have been signed out.</div>
+      <form th:action="@{/login}" method="post">
+        <div class="field"><label for="username">Email address</label>
+          <input id="username" name="username" type="email" required autofocus autocomplete="username" placeholder="you@hospital.com"></div>
+        <div class="field"><label for="password">Password</label>
+          <input id="password" name="password" type="password" required autocomplete="current-password"></div>
+        <button class="btn btn-lg" style="width:100%" type="submit">Sign in</button>
+      </form>
+    </div>
+  </section>
+</div>
+</body>
+</html>

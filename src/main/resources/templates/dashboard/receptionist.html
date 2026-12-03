@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/layout :: layout(~{::title}, ~{::main})}">
+<head><title>Front desk - MediCare</title></head>
+<body>
+<main>
+  <div class="pagehead">
+    <div>
+      <div class="crumbs" th:text="${#temporals.format(today, 'EEEE, dd MMMM yyyy')}">Today</div>
+      <h1 th:text="${greeting + ', ' + me.fullName.split(' ')[0]}">Good morning</h1>
+    </div>
+    <form method="get" th:action="@{/patients}" class="actions" role="search" style="min-width:320px">
+      <input type="search" name="q" placeholder="Find patient by ID, name or phone" aria-label="Find patient" style="flex:1">
+      <button class="btn" type="submit"><svg class="ic"><use href="#i-search"/></svg> Search</button>
+    </form>
+  </div>
+
+  <div class="quick">
+    <a th:href="@{/patients/new}">Register patient<small>New patient record &amp; ID</small></a>
+    <a th:href="@{/appointments/new}">Book appointment<small>Pick doctor, date and slot</small></a>
+    <a th:href="@{/admissions/new}">Admit patient<small><span th:text="${bedsAvailable}">0</span> beds available</small></a>
+    <a class="alt" th:href="@{/billing}">Billing &amp; payments<small>Collect payments, print invoices</small></a>
+  </div>
+
+  <div class="statbar">
+    <div class="stat"><div class="label">Today's appointments</div><div class="value teal" th:text="${#lists.size(todayAppointments)}">0</div></div>
+    <div class="stat"><div class="label">Waiting for check-in</div><div class="value warn" th:text="${#lists.size(waiting)}">0</div></div>
+    <div class="stat"><div class="label">Checked in</div><div class="value" th:text="${checkedIn}">0</div></div>
+    <div class="stat"><div class="label">Requests to confirm</div><div class="value" th:text="${pendingRequests}">0</div></div>
+    <div class="stat"><div class="label">Active admissions</div><div class="value" th:text="${activeAdmissions}">0</div></div>
+  </div>
+
+  <div class="grid g-main">
+    <div class="card">
+      <div class="card-h"><h2>Today's appointment queue</h2><a th:href="@{/appointments}" class="small">Calendar</a></div>
+      <div class="card-b flush table-wrap">
+        <table class="table" th:if="${not #lists.isEmpty(todayAppointments)}">
+          <thead><tr><th>Time</th><th>Patient</th><th>Doctor</th><th>Status</th><th></th></tr></thead>
+          <tbody><tr th:each="a : ${todayAppointments}">
+            <td class="nowrap" th:text="${#temporals.format(a.appointmentTime, 'hh:mm a')}">time</td>
+            <td><a th:href="@{/patients/{id}(id=${a.patient.id})}" th:text="${a.patient.fullName}">Patient</a></td>
+            <td th:text="${a.doctor.name}">Doctor</td>
+            <td><span th:replace="~{fragments/ui :: pill(${a.status})}"></span> <span class="pill pill-active" th:if="${a.checkedIn}">checked in</span></td>
+            <td class="right">
+              <form th:if="${!a.checkedIn and (a.status.name() == 'CONFIRMED' or a.status.name() == 'PENDING')}" th:action="@{/appointments/{id}/checkin(id=${a.id})}" method="post" class="inline-form"><button class="btn btn-sm">Check in</button></form>
+              <form th:if="${a.status.name() == 'PENDING'}" th:action="@{/appointments/{id}/confirm(id=${a.id})}" method="post" class="inline-form"><button class="btn btn-outline btn-sm">Confirm</button></form>
+            </td></tr></tbody>
+        </table>
+        <th:block th:if="${#lists.isEmpty(todayAppointments)}"><div th:replace="~{fragments/ui :: empty('No appointments today','Book one from the quick actions above.')}"></div></th:block>
+      </div>
+    </div>
+    <div class="stack">
+      <div class="card"><div class="card-h"><h2>Pending bills</h2><a th:href="@{/billing}" class="small">All invoices</a></div>
+        <ul class="list" th:if="${not #lists.isEmpty(pendingBills)}">
+          <li th:each="i : ${pendingBills}"><div><a th:href="@{/billing/{id}(id=${i.id})}" th:text="${i.invoiceNumber}">INV</a><div class="meta" th:text="${i.patient.fullName}">Patient</div></div>
+            <div class="right"><strong><span th:replace="~{fragments/ui :: money(${i.balance})}"></span></strong><div><span th:replace="~{fragments/ui :: pill(${i.status})}"></span></div></div></li>
+        </ul>
+        <th:block th:if="${#lists.isEmpty(pendingBills)}"><div th:replace="~{fragments/ui :: empty('All bills settled','')}"></div></th:block></div>
+      <div class="card"><div class="card-h"><h2>New registrations</h2></div>
+        <ul class="list"><li th:each="p : ${newPatients}"><div><a th:href="@{/patients/{id}(id=${p.id})}" th:text="${p.fullName}">Name</a><div class="meta" th:text="${p.patientCode + ' · ' + p.phone}">code</div></div>
+          <a class="btn btn-outline btn-sm" th:href="@{/appointments/new(patientId=${p.id})}">Book</a></li></ul></div>
+    </div>
+  </div>
+</main>
+</body>
+</html>

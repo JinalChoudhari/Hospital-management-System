@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/layout :: layout(~{::title}, ~{::main})}">
+<head><title>Consultation record - MediCare</title></head>
+<body>
+<main>
+  <div class="pagehead"><div><nav th:replace="~{fragments/ui :: crumbs('Consultations', 'Record')}"></nav><h1>Consultation record</h1></div>
+    <div class="actions"><a class="btn btn-outline" th:href="@{/consultations/new(appointmentId=${consultation.appointment.id})}">Edit notes</a><a class="btn btn-outline" th:href="@{/patients/{id}(id=${consultation.patient.id})}">Patient profile</a></div></div>
+  <div class="grid g-main">
+    <div class="card"><div class="card-b"><dl class="kv">
+      <dt>Patient</dt><dd><a th:href="@{/patients/{id}(id=${consultation.patient.id})}" th:text="${consultation.patient.fullName}">p</a></dd>
+      <dt>Date</dt><dd th:text="${#temporals.format(consultation.createdAt,'dd MMM yyyy, hh:mm a')}">d</dd>
+      <dt>Symptoms</dt><dd th:text="${consultation.symptoms}">s</dd><dt>Observations</dt><dd th:text="${consultation.observations}">o</dd>
+      <dt>Diagnosis</dt><dd th:text="${consultation.diagnosis}">d</dd><dt>Treatment plan</dt><dd th:text="${consultation.treatmentPlan}">t</dd></dl></div></div>
+    <div class="card"><div class="card-h"><h2>Prescriptions</h2></div>
+      <ul class="list"><li th:each="p : ${prescriptions}"><a th:href="@{/prescriptions/{id}(id=${p.id})}" th:text="${'Prescription #' + p.id + ' (' + #lists.size(p.items) + ' items)'}">Rx</a></li><li th:if="${#lists.isEmpty(prescriptions)}" class="muted">None issued.</li></ul></div>
+  </div>
+</main>
+</body>
+</html>

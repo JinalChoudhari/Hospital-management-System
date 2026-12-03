@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+      th:fragment="layout(title, content)">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="_csrf" th:content="${_csrf != null} ? ${_csrf.token} : ''">
+  <title th:replace="${title}">MediCare</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Poppins:wght@500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" th:href="@{/css/app.css}">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js" defer></script>
+  <script th:src="@{/js/app.js}" defer></script>
+</head>
+<body th:data-role="${me != null} ? ${me.role.name()} : ''">
+
+<!-- icon sprite -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-bell" viewBox="0 0 24 24"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></symbol>
+  <symbol id="i-user" viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></symbol>
+  <symbol id="i-key" viewBox="0 0 24 24"><circle cx="8" cy="15" r="4"/><path d="M10.8 12.2L20 3M16 7l3 3"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.3-4.3"/></symbol>
+  <symbol id="i-print" viewBox="0 0 24 24"><path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></symbol>
+  <symbol id="i-logout" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5M21 12H9"/></symbol>
+  <symbol id="i-menu" viewBox="0 0 24 24"><path d="M3 12h18M3 6h18M3 18h18"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"/></symbol>
+</svg>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <button type="button" class="icon-btn nav-toggle" aria-label="Open menu" aria-controls="mainnav"><svg class="ic"><use href="#i-menu"/></svg></button>
+    <a class="brand" th:href="@{/dashboard}" aria-label="MediCare home">
+      <span class="brand-mark"><svg viewBox="0 0 24 24"><path d="M9 3h6v6h6v6h-6v6H9v-6H3V9h6z"/></svg></span>
+      <span>MediCare</span>
+    </a>
+    <span class="branch" th:text="${hospitalName}">MediCare Hospital</span>
+
+    <div class="topbar-right" th:if="${me != null}">
+      <!-- notifications -->
+      <div class="dropdown">
+        <button type="button" class="icon-btn" data-toggle aria-label="Notifications" aria-haspopup="true">
+          <svg class="ic"><use href="#i-bell"/></svg>
+          <span class="badge" th:if="${unreadCount > 0}" th:text="${unreadCount > 99 ? '99+' : unreadCount}">3</span>
+        </button>
+        <div class="dropdown-menu notif-menu">
+          <div class="notif-head"><strong>Notifications</strong>
+            <form th:action="@{/notifications/read-all}" method="post" th:if="${unreadCount > 0}"><button class="btn btn-ghost btn-sm" data-no-loading>Mark all read</button></form>
+          </div>
+          <div th:if="${#lists.isEmpty(recentNotifications)}" class="empty small">You're all caught up.</div>
+          <a th:each="n : ${recentNotifications}" class="notif-item" th:classappend="${!n.read} ? 'unread'"
+             th:href="@{/notifications/{id}/open(id=${n.id}, to=${n.link})}">
+            <strong th:text="${n.title}">Title</strong>
+            <span th:text="${n.message}">Message</span>
+            <span class="small" style="display:block" th:text="${#temporals.format(n.createdAt, 'dd MMM, hh:mm a')}">time</span>
+          </a>
+          <div class="notif-foot"><a th:href="@{/notifications}">View all notifications</a></div>
+        </div>
+      </div>
+      <!-- profile -->
+      <div class="dropdown">
+        <button type="button" class="profile-btn" data-toggle aria-haspopup="true">
+          <span class="avatar" th:text="${#strings.toUpperCase(#strings.substring(me.fullName, 0, 1))}">A</span>
+          <span class="who"><span th:text="${me.fullName}">Name</span><small th:text="${#strings.capitalize(#strings.toLowerCase(me.role.name()))}">Role</small></span>
+          <svg class="ic"><use href="#i-chev"/></svg>
+        </button>
+        <div class="dropdown-menu">
+          <a th:href="@{/profile}"><svg class="ic"><use href="#i-user"/></svg> My Profile</a>
+          <a th:href="@{/profile/password}"><svg class="ic"><use href="#i-key"/></svg> Change Password</a>
+          <form th:action="@{/logout}" method="post"><button type="submit" data-no-loading><svg class="ic"><use href="#i-logout"/></svg> Logout</button></form>
+        </div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<!-- ============ second level: module navigation (role specific) ============ -->
+<nav class="mainnav" id="mainnav" aria-label="Main modules" th:if="${me != null}">
+
+  <ul class="nav" sec:authorize="hasRole('ADMIN')">
+    <li><a class="nav-link" th:href="@{/dashboard}">Dashboard</a></li>
+    <li class="has-sub"><button type="button" class="nav-link" data-toggle aria-expanded="false">Patients <svg class="ic"><use href="#i-chev"/></svg></button>
+      <ul class="submenu"><li><a th:href="@{/patients}">Patient directory</a></li><li><a th:href="@{/patients/new}">Register patient</a></li></ul></li>
+    <li class="has-sub"><button type="button" class="nav-link" data-toggle aria-expanded="false">Doctors <svg class="ic"><use href="#i-chev"/></svg></button>
+      <ul class="submenu"><li><a th:href="@{/doctors}">Doctor directory</a></li><li><a th:href="@{/doctors/new}">Add doctor</a></li></ul></li>
+    <li class="has-sub"><button type="button" class="nav-link" data-toggle aria-expanded="false">Appointments <svg class="ic"><use href="#i-chev"/></svg></button>
+      <ul class="submenu"><li><a th:href="@{/appointments}">Calendar</a></li><li><a th:href="@{/appointments/list}">Appointment list</a></li><li><a th:href="@{/appointments/new}">Book appointment</a></li></ul></li>
+    <li><a class="nav-link" th:href="@{/departments}">Departments</a></li>
+    <li class="has-sub"><button type="button" class="nav-link" data-toggle aria-expanded="false">Admissions <svg class="ic"><use href="#i-chev"/></svg></button>
+      <ul class="submenu"><li><a th:href="@{/admissions}">All admissions</a></li><li><a th:href="@{/admissions/new}">Admit patient</a></li><li><a th:href="@{/admissions/beds}">Rooms &amp; beds</a></li></ul></li>
+    <li class="has-sub"><button type="button" class="nav-link" data-toggle aria-expanded="false">Services <svg class="ic"><use href="#i-chev"/></svg></button>
+      <ul class="submenu"><li class="group">Pharmacy</li><li><a th:href="@{/pharmacy}">Medicine stock</a></li><li><a th:href="@{/pharmacy/dispense}">Dispense prescriptions</a></li><li><a th:href="@{/pharmacy/medicines/new}">Add medicine</a></li>
+        <li class="group">Laboratory</li><li><a th:href="@{/lab}">Lab request queue</a></li><li><a th:href="@{/lab/tests}">Test catalogue</a></li></ul></li>
+    <li class="has-sub"><button type="button" class="nav-link" data-toggle aria-expanded="false">Finance <svg class="ic"><use href="#i-chev"/></svg></button>
+      <ul class="submenu"><li><a th:href="@{/billing}">Invoices &amp; payments</a></li><li><a th:href="@{/billing/new}">New invoice</a></li></ul></li>
+    <li><a class="nav-link" th:href="@{/reports}">Reports</a></li>
+    <li class="has-sub"><button type="button" class="nav-link" data-toggle aria-expanded="false">Staff / Settings <svg class="ic"><use href="#i-chev"/></svg></button>
+      <ul class="submenu"><li><a th:href="@{/staff}">Staff &amp; user accounts</a></li><li><a th:href="@{/staff/new}">Add staff</a></li><li><a th:href="@{/settings}">System settings</a></li><li><a th:href="@{/audit}">Audit log</a></li></ul></li>
+  </ul>
+
+  <ul class="nav" sec:authorize="hasRole('DOCTOR')">
+    <li><a class="nav-link" th:href="@{/dashboard}">Dashboard</a></li>
+    <li class="has-sub"><button type="button" class="nav-link" data-toggle aria-expanded="false">Appointments <svg class="ic"><use href="#i-chev"/></svg></button>
+      <ul class="submenu"><li><a th:href="@{/appointments}">My calendar</a></li><li><a th:href="@{/appointments/list}">Appointment list</a></li></ul></li>
+    <li><a class="nav-link" th:href="@{/consultations/queue}">Patient queue</a></li>
+    <li><a class="nav-link" th:href="@{/patients}">My patients</a></li>
+    <li><a class="nav-link" th:href="@{/admissions}">My inpatients</a></li>
+    <li><a class="nav-link" th:href="@{/lab}">Lab results</a></li>
+    <li><a class="nav-link" th:href="@{/my-schedule}">My schedule</a></li>
+  </ul>
+
+  <ul class="nav" sec:authorize="hasRole('RECEPTIONIST')">
+    <li><a class="nav-link" th:href="@{/dashboard}">Dashboard</a></li>
+    <li class="has-sub"><button type="button" class="nav-link" data-toggle aria-expanded="false">Patients <svg class="ic"><use href="#i-chev"/></svg></button>
+      <ul class="submenu"><li><a th:href="@{/patients}">Search &amp; directory</a></li><li><a th:href="@{/patients/new}">Register patient</a></li></ul></li>
+    <li class="has-sub"><button type="button" class="nav-link" data-toggle aria-expanded="false">Appointments <svg class="ic"><use href="#i-chev"/></svg></button>
+      <ul class="submenu"><li><a th:href="@{/appointments}">Calendar &amp; check-in</a></li><li><a th:href="@{/appointments/new}">Book appointment</a></li><li><a th:href="@{/appointments/list}">Appointment list</a></li></ul></li>
+    <li class="has-sub"><button type="button" class="nav-link" data-toggle aria-expanded="false">Admissions <svg class="ic"><use href="#i-chev"/></svg></button>
+      <ul class="submenu"><li><a th:href="@{/admissions/new}">Admit patient</a></li><li><a th:href="@{/admissions}">All admissions</a></li><li><a th:href="@{/admissions/beds}">Bed map</a></li></ul></li>
+    <li class="has-sub"><button type="button" class="nav-link" data-toggle aria-expanded="false">Billing <svg class="ic"><use href="#i-chev"/></svg></button>
+      <ul class="submenu"><li><a th:href="@{/billing}">Invoices &amp; payments</a></li><li><a th:href="@{/billing/new}">New invoice</a></li></ul></li>
+    <li><a class="nav-link" th:href="@{/doctors}">Doctors</a></li>
+  </ul>
+
+  <ul class="nav" sec:authorize="hasRole('PATIENT')">
+    <li><a class="nav-link" th:href="@{/dashboard}">Home</a></li>
+    <li><a class="nav-link" th:href="@{/portal/book}">Book appointment</a></li>
+    <li><a class="nav-link" th:href="@{/portal/appointments}">My appointments</a></li>
+    <li class="has-sub"><button type="button" class="nav-link" data-toggle aria-expanded="false">My health <svg class="ic"><use href="#i-chev"/></svg></button>
+      <ul class="submenu"><li><a th:href="@{/portal/records}">Medical records</a></li><li><a th:href="@{/portal/prescriptions}">Prescriptions</a></li><li><a th:href="@{/portal/lab}">Lab reports</a></li></ul></li>
+    <li><a class="nav-link" th:href="@{/portal/bills}">Bills &amp; payments</a></li>
+    <li><a class="nav-link" th:href="@{/notifications}">Notifications</a></li>
+  </ul>
+</nav>
+
+<div class="container">
+  <th:block th:replace="${content}">page content</th:block>
+</div>
+
+<footer class="site">&copy; MediCare Hospital Management System &middot; Educational demonstration &middot; All sample data is fictional</footer>
+
+<div id="toasts" aria-live="polite"></div>
+<div id="toast-data" hidden th:data-success="${success}" th:data-error="${error}"></div>
+
+<dialog id="confirm-dialog" aria-labelledby="confirm-title">
+  <form method="dialog">
+    <div class="d-b"><h3 id="confirm-title">Please confirm</h3><p id="confirm-msg" class="muted"></p></div>
+    <div class="d-f"><button class="btn btn-outline" value="no" data-no-loading>Go back</button><button class="btn" value="yes" data-no-loading>Confirm</button></div>
+  </form>
+</dialog>
+</body>
+</html>

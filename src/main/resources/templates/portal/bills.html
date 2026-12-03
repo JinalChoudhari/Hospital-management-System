@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/layout :: layout(~{::title}, ~{::main})}">
+<head><title>My bills - MediCare</title></head>
+<body>
+<main>
+  <div class="pagehead"><div><nav th:replace="~{fragments/ui :: crumbs('My care','Bills')}"></nav><h1>Bills &amp; payments</h1></div></div>
+  <div class="card"><div class="table-wrap">
+    <table class="table" th:if="${not #lists.isEmpty(invoices)}"><thead><tr><th>Invoice</th><th>Date</th><th class="num">Total</th><th class="num">Paid</th><th class="num">Balance</th><th>Status</th><th></th></tr></thead>
+      <tbody><tr th:each="i : ${invoices}"><td th:text="${i.invoiceNumber}">INV</td><td th:text="${#temporals.format(i.createdAt,'dd MMM yyyy')}">d</td>
+        <td class="num"><span th:replace="~{fragments/ui :: money(${i.total})}"></span></td><td class="num"><span th:replace="~{fragments/ui :: money(${i.paidAmount})}"></span></td><td class="num"><strong><span th:replace="~{fragments/ui :: money(${i.balance})}"></span></strong></td>
+        <td><span th:replace="~{fragments/ui :: pill(${i.status})}"></span></td><td class="right"><a class="btn btn-outline btn-sm" th:href="@{/billing/{id}(id=${i.id})}">View invoice</a></td></tr></tbody></table>
+    <th:block th:if="${#lists.isEmpty(invoices)}"><div th:replace="~{fragments/ui :: empty('No bills yet','')}"></div></th:block></div></div>
+  <p class="muted small" style="margin-top:12px">Payments are recorded at the hospital front desk. Online payment is not part of this demo.</p>
+</main>
+</body>
+</html>

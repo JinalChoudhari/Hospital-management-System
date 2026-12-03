@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/layout :: layout(~{::title}, ~{::main})}">
+<head><title>Medicine stock - MediCare</title></head>
+<body>
+<main>
+  <div class="pagehead"><div><nav th:replace="~{fragments/ui :: crumbs('Pharmacy', ${medicine.name})}"></nav><h1 th:text="${medicine.name}">Medicine</h1></div>
+    <div class="actions"><a class="btn btn-outline" th:href="@{/pharmacy/medicines/{id}/edit(id=${medicine.id})}">Edit medicine</a></div></div>
+  <div class="statbar">
+    <div class="stat"><div class="label">Available (not expired)</div><div class="value teal" th:text="${medicine.availableStock}">0</div><div class="sub" th:text="${medicine.unit}">unit</div></div>
+    <div class="stat"><div class="label">Total incl. expired</div><div class="value" th:text="${medicine.totalStock}">0</div></div>
+    <div class="stat"><div class="label">Reorder level</div><div class="value" th:text="${medicine.reorderLevel}">0</div><div class="sub"><span class="pill pill-low_stock" th:if="${medicine.lowStock}">Low stock</span></div></div>
+    <div class="stat"><div class="label">Unit price</div><div class="value"><span th:replace="~{fragments/ui :: money(${medicine.unitPrice})}"></span></div></div>
+  </div>
+  <div class="grid g-main">
+    <div class="stack">
+      <div class="card"><div class="card-h"><h2>Batches</h2></div><div class="table-wrap">
+        <table class="table" th:if="${not #lists.isEmpty(medicine.batches)}"><thead><tr><th>Batch</th><th>Received</th><th>Expiry</th><th class="num">Qty left</th><th>Status</th><th>Adjust</th></tr></thead>
+          <tbody><tr th:each="b : ${medicine.batches}"><td th:text="${b.batchNumber}">B1</td><td th:text="${#temporals.format(b.receivedDate,'dd MMM yyyy')}">d</td><td th:text="${#temporals.format(b.expiryDate,'dd MMM yyyy')}">d</td>
+            <td class="num"><strong th:text="${b.quantity}">0</strong> <span class="muted small" th:text="${'/ ' + b.initialQuantity}">/ 100</span></td>
+            <td><span th:replace="~{fragments/ui :: pill(${b.status})}"></span> <span class="pill pill-pending" th:if="${b.nearExpiry}">Near expiry</span></td>
+            <td><form th:action="@{/pharmacy/batches/{id}/adjust(id=${b.id})}" method="post" style="display:flex;gap:4px"><input type="hidden" name="medicineId" th:value="${medicine.id}"><input type="number" name="delta" style="width:78px" placeholder="+/-" required aria-label="Adjustment"><input name="reason" placeholder="Reason" style="width:110px" aria-label="Reason"><button class="btn btn-outline btn-sm">Apply</button></form></td></tr></tbody></table>
+        <th:block th:if="${#lists.isEmpty(medicine.batches)}"><div th:replace="~{fragments/ui :: empty('No batches yet','Receive stock using the form on the right.')}"></div></th:block></div></div>
+      <div class="card"><div class="card-h"><h2>Stock movements</h2></div><div class="table-wrap">
+        <table class="table" th:if="${not #lists.isEmpty(movements)}"><thead><tr><th>When</th><th>Type</th><th class="num">Qty</th><th>Reference</th><th>By</th></tr></thead>
+          <tbody><tr th:each="m : ${movements}"><td class="nowrap" th:text="${#temporals.format(m.createdAt,'dd MMM, hh:mm a')}">d</td><td th:text="${#strings.capitalize(#strings.toLowerCase(m.type))}">t</td><td class="num" th:text="${(m.quantity > 0 ? '+' : '') + m.quantity}">+10</td><td th:text="${m.reference}">ref</td><td class="small muted" th:text="${m.createdBy}">by</td></tr></tbody></table>
+        <th:block th:if="${#lists.isEmpty(movements)}"><div th:replace="~{fragments/ui :: empty('No movements recorded','')}"></div></th:block></div></div>
+    </div>
+    <form class="card" method="post" th:action="@{/pharmacy/batches}" th:object="${batchForm}" novalidate>
+      <div class="card-h"><h2>Receive stock</h2></div><div class="card-b">
+        <input type="hidden" th:field="*{medicineId}">
+        <div class="field"><label for="bn">Batch number <span class="req">*</span></label><input id="bn" th:field="*{batchNumber}"><small class="err" th:if="${#fields.hasErrors('batchNumber')}" th:errors="*{batchNumber}"></small></div>
+        <div class="field"><label for="qty">Quantity <span class="req">*</span></label><input id="qty" type="number" min="1" th:field="*{quantity}"><small class="err" th:if="${#fields.hasErrors('quantity')}" th:errors="*{quantity}"></small></div>
+        <div class="field"><label for="rd">Received date</label><input id="rd" type="date" th:field="*{receivedDate}"></div>
+        <div class="field"><label for="ed">Expiry date <span class="req">*</span></label><input id="ed" type="date" th:field="*{expiryDate}"><small class="err" th:if="${#fields.hasErrors('expiryDate')}" th:errors="*{expiryDate}"></small></div>
+        <button class="btn" type="submit">Add batch</button></div>
+    </form>
+  </div>
+</main>
+</body>
+</html>

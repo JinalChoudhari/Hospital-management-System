@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/layout :: layout(~{::title}, ~{::main})}">
+<head><title>Departments - MediCare</title></head>
+<body>
+<main>
+  <div class="pagehead"><div><nav th:replace="~{fragments/ui :: crumbs('Departments','All departments')}"></nav><h1>Departments</h1></div>
+    <div class="actions"><a class="btn" th:href="@{/departments/new}"><svg class="ic"><use href="#i-plus"/></svg> New department</a></div></div>
+  <div class="card"><div class="table-wrap">
+    <table class="table"><thead><tr><th>Name</th><th>Description</th><th>Location</th><th>Phone</th><th class="num">Doctors</th><th>Status</th><th></th></tr></thead>
+      <tbody><tr th:each="d : ${departments}"><td><strong th:text="${d.name}">Name</strong></td><td th:text="${d.description}">desc</td><td th:text="${d.location}">loc</td><td th:text="${d.phone}">ph</td>
+        <td class="num"><a th:href="@{/doctors(departmentId=${d.id})}" th:text="${counts.get(d.id)}">0</a></td>
+        <td><span class="pill" th:classappend="${d.active} ? 'pill-active' : 'pill-inactive'" th:text="${d.active} ? 'Active' : 'Inactive'">Active</span></td>
+        <td><div class="row-actions"><a class="btn btn-outline btn-sm" th:href="@{/departments/{id}/edit(id=${d.id})}">Edit</a>
+          <form th:if="${d.active}" th:action="@{/departments/{id}/toggle(id=${d.id})}" method="post" class="inline-form" data-confirm="Deactivate this department? It will no longer be offered for new bookings."><button class="btn btn-ghost btn-sm" type="submit">Deactivate</button></form>
+          <form th:unless="${d.active}" th:action="@{/departments/{id}/toggle(id=${d.id})}" method="post" class="inline-form"><button class="btn btn-ghost btn-sm" type="submit">Activate</button></form></div></td></tr></tbody></table></div></div>
+</main>
+</body>
+</html>

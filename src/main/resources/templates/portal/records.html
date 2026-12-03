@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/layout :: layout(~{::title}, ~{::main})}">
+<head><title>Medical records - MediCare</title></head>
+<body>
+<main>
+  <div class="pagehead"><div><nav th:replace="~{fragments/ui :: crumbs('My care','Medical records')}"></nav><h1>My medical records</h1></div></div>
+  <div class="card" style="margin-bottom:20px"><div class="card-h"><h2>Consultations</h2></div><div class="card-b">
+    <div th:each="c : ${consultations}" style="padding:14px 0;border-bottom:1px solid var(--line)"><strong th:text="${#temporals.format(c.createdAt,'dd MMM yyyy') + ' · ' + c.doctor.name}">d</strong>
+      <dl class="kv" style="margin-top:8px"><dt>Symptoms</dt><dd th:text="${c.symptoms}">s</dd><dt>Diagnosis</dt><dd th:text="${c.diagnosis}">d</dd><dt>Treatment plan</dt><dd th:text="${c.treatmentPlan}">t</dd></dl></div>
+    <th:block th:if="${#lists.isEmpty(consultations)}"><div th:replace="~{fragments/ui :: empty('No consultation records yet','')}"></div></th:block></div></div>
+  <div class="card"><div class="card-h"><h2>Hospital stays</h2></div><div class="card-b">
+    <div th:each="a : ${admissions}" style="padding:14px 0;border-bottom:1px solid var(--line)"><strong th:text="${a.admissionCode + ' · ' + #temporals.format(a.admittedAt,'dd MMM yyyy') + (a.dischargedAt != null ? ' to ' + #temporals.format(a.dischargedAt,'dd MMM yyyy') : ' (current)')}">a</strong> <span th:replace="~{fragments/ui :: pill(${a.status})}"></span>
+      <div class="small muted" th:text="${a.doctor.name + ' · ' + a.reason}">d</div><p style="white-space:pre-line;margin-top:8px" th:if="${a.dischargeSummary != null}" th:text="${a.dischargeSummary}">summary</p></div>
+    <th:block th:if="${#lists.isEmpty(admissions)}"><div th:replace="~{fragments/ui :: empty('No hospital stays','')}"></div></th:block></div></div>
+</main>
+</body>
+</html>

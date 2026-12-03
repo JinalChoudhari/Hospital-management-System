@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/layout :: layout(~{::title}, ~{::main})}">
+<head><title>My health - MediCare</title></head>
+<body>
+<main>
+  <div class="hero">
+    <div>
+      <h1 th:text="${greeting + ', ' + me.fullName.split(' ')[0]}">Good morning</h1>
+      <p>Patient ID <strong th:text="${patient.patientCode}">PAT000001</strong></p>
+      <div style="margin-top:16px" th:if="${next != null}">
+        <div class="small" style="opacity:.85">Your next appointment</div>
+        <div class="next-appt" th:text="${#temporals.format(next.appointmentDate, 'EEE, dd MMM') + ' at ' + #temporals.format(next.appointmentTime, 'hh:mm a')}">date</div>
+        <div th:text="${next.doctor.name + ' · ' + next.department.name}">doctor</div>
+      </div>
+      <p th:if="${next == null}" style="margin-top:12px">You have no upcoming appointments.</p>
+    </div>
+    <a class="btn btn-lg" th:href="@{/portal/book}"><svg class="ic"><use href="#i-plus"/></svg> Book a new appointment</a>
+  </div>
+
+  <div class="alert alert-warn" th:if="${outstanding.signum() > 0}">
+    You have an outstanding balance of <strong><span th:replace="~{fragments/ui :: money(${outstanding})}"></span></strong>. <a th:href="@{/portal/bills}">View bills</a>
+  </div>
+
+  <div class="grid g2" style="margin-bottom:20px">
+    <div class="card"><div class="card-h"><h2>Upcoming appointments</h2><a class="small" th:href="@{/portal/appointments}">All appointments</a></div>
+      <ul class="list" th:if="${not #lists.isEmpty(upcoming)}">
+        <li th:each="a : ${upcoming}"><div><strong th:text="${#temporals.format(a.appointmentDate, 'EEE, dd MMM') + ' · ' + #temporals.format(a.appointmentTime, 'hh:mm a')}">date</strong><div class="meta" th:text="${a.doctor.name + ' · ' + a.department.name}">doc</div></div><span th:replace="~{fragments/ui :: pill(${a.status})}"></span></li>
+      </ul>
+      <th:block th:if="${#lists.isEmpty(upcoming)}"><div th:replace="~{fragments/ui :: empty('Nothing scheduled','Book an appointment whenever you need care.')}"></div></th:block></div>
+    <div class="card"><div class="card-h"><h2>Recent visits</h2><a class="small" th:href="@{/portal/records}">Medical records</a></div>
+      <ul class="list" th:if="${not #lists.isEmpty(previous)}">
+        <li th:each="a : ${previous}"><div><strong th:text="${a.doctor.name}">Doctor</strong><div class="meta" th:text="${#temporals.format(a.appointmentDate, 'dd MMM yyyy') + ' · ' + a.department.name}">date</div></div></li>
+      </ul>
+      <th:block th:if="${#lists.isEmpty(previous)}"><div th:replace="~{fragments/ui :: empty('No completed visits yet','')}"></div></th:block></div>
+  </div>
+
+  <div class="grid g3">
+    <div class="card"><div class="card-h"><h2>Prescriptions</h2><a class="small" th:href="@{/portal/prescriptions}">All</a></div>
+      <ul class="list"><li th:each="p : ${prescriptions}"><div><a th:href="@{/prescriptions/{id}(id=${p.id})}" th:text="${'Prescription #' + p.id}">Rx</a><div class="meta" th:text="${p.doctor.name + ' · ' + #temporals.format(p.createdAt, 'dd MMM yyyy')}">doc</div></div></li>
+        <li th:if="${#lists.isEmpty(prescriptions)}" class="muted">No prescriptions yet.</li></ul></div>
+    <div class="card"><div class="card-h"><h2>Lab reports</h2><a class="small" th:href="@{/portal/lab}">All</a></div>
+      <ul class="list"><li th:each="r : ${labReports}"><div><a th:href="@{/lab/{id}(id=${r.id})}" th:text="${r.test.name}">Test</a><div class="meta" th:text="${#temporals.format(r.requestedAt, 'dd MMM yyyy')}">date</div></div></li>
+        <li th:if="${#lists.isEmpty(labReports)}" class="muted">No reports available yet.</li></ul></div>
+    <div class="card"><div class="card-h"><h2>Bills</h2><a class="small" th:href="@{/portal/bills}">All</a></div>
+      <ul class="list"><li th:each="i : ${bills}"><div><a th:href="@{/billing/{id}(id=${i.id})}" th:text="${i.invoiceNumber}">INV</a><div class="meta"><span th:replace="~{fragments/ui :: money(${i.total})}"></span></div></div><span th:replace="~{fragments/ui :: pill(${i.status})}"></span></li>
+        <li th:if="${#lists.isEmpty(bills)}" class="muted">No bills yet.</li></ul></div>
+  </div>
+</main>
+</body>
+</html>

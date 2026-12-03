@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/layout :: layout(~{::title}, ~{::main})}">
+<head><title>Payment receipt - MediCare</title></head>
+<body>
+<main>
+  <div class="pagehead"><div><nav th:replace="~{fragments/ui :: crumbs('Finance','Receipt')}"></nav><h1>Payment receipt</h1></div><div class="actions"><button type="button" class="btn" data-print><svg class="ic"><use href="#i-print"/></svg> Print</button><a class="btn btn-outline" th:href="@{/billing/{id}(id=${payment.invoice.id})}">Back to invoice</a></div></div>
+  <article class="doc" style="max-width:640px">
+    <div class="doc-head"><div><h2 th:text="${hospitalName}">Hospital</h2><div class="muted small" th:text="${hospitalAddress}">a</div></div><div class="right"><strong>Receipt #<span th:text="${payment.id}">1</span></strong><div class="small muted" th:text="${#temporals.format(payment.paidAt,'dd MMM yyyy, hh:mm a')}">d</div></div></div>
+    <dl class="kv"><dt>Received from</dt><dd th:text="${payment.invoice.patient.fullName + ' (' + payment.invoice.patient.patientCode + ')'}">p</dd><dt>Against invoice</dt><dd th:text="${payment.invoice.invoiceNumber}">INV</dd>
+      <dt>Method</dt><dd th:text="${#strings.capitalize(#strings.toLowerCase(#strings.replace(payment.method,'_',' ')))}">m</dd><dt>Reference</dt><dd th:text="${payment.reference != null ? payment.reference : '-'}">r</dd>
+      <dt>Amount paid</dt><dd><strong style="font-size:1.3rem"><span th:replace="~{fragments/ui :: money(${payment.amount})}"></span></strong></dd>
+      <dt>Invoice balance</dt><dd><span th:replace="~{fragments/ui :: money(${payment.invoice.balance})}"></span> (<span th:text="${#strings.replace(payment.invoice.status,'_',' ')}">s</span>)</dd><dt>Recorded by</dt><dd th:text="${payment.recordedBy}">x</dd></dl>
+  </article>
+</main>
+</body>
+</html>

@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/layout :: layout(~{::title}, ~{::main})}">
+<head><title>Department - MediCare</title></head>
+<body>
+<main>
+  <div class="pagehead"><div><nav th:replace="~{fragments/ui :: crumbs('Departments', ${form.id != null ? 'Edit' : 'New'})}"></nav><h1 th:text="${form.id != null ? 'Edit department' : 'New department'}">Department</h1></div></div>
+  <form class="card" style="max-width:720px" method="post" th:object="${form}" th:action="${form.id != null} ? @{/departments/{id}/edit(id=${form.id})} : @{/departments/new}" novalidate>
+    <div class="form-section"><div class="fg">
+      <div class="field full"><label for="name">Name <span class="req">*</span></label><input id="name" th:field="*{name}" autofocus><small class="err" th:if="${#fields.hasErrors('name')}" th:errors="*{name}"></small></div>
+      <div class="field full"><label for="description">Description</label><textarea id="description" th:field="*{description}"></textarea></div>
+      <div class="field"><label for="location">Location</label><input id="location" th:field="*{location}" placeholder="Block, floor"></div>
+      <div class="field"><label for="phone">Phone</label><input id="phone" th:field="*{phone}"></div>
+      <div class="field"><label style="display:flex;gap:8px;align-items:center"><input type="checkbox" th:field="*{active}"> Active</label></div>
+    </div></div>
+    <div class="form-actions"><a class="btn btn-outline" th:href="@{/departments}">Cancel</a><button class="btn" type="submit">Save department</button></div>
+  </form>
+</main>
+</body>
+</html>

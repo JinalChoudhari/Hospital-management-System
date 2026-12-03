@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/layout :: layout(~{::title}, ~{::main})}">
+<head><title>Lab test catalogue - MediCare</title></head>
+<body>
+<main>
+  <div class="pagehead"><div><nav th:replace="~{fragments/ui :: crumbs('Laboratory','Test catalogue')}"></nav><h1>Laboratory test catalogue</h1></div><div class="actions"><a class="btn btn-outline" th:href="@{/lab}">Request queue</a></div></div>
+  <div class="grid g-main">
+    <div class="card"><div class="table-wrap"><table class="table"><thead><tr><th>Test</th><th>Category</th><th class="num">Price</th><th>Status</th><th></th></tr></thead>
+      <tbody><tr th:each="t : ${tests}"><td th:text="${t.name}">t</td><td th:text="${t.category}">c</td><td class="num"><span th:replace="~{fragments/ui :: money(${t.price})}"></span></td>
+        <td><span class="pill" th:classappend="${t.active} ? 'pill-active' : 'pill-inactive'" th:text="${t.active} ? 'Active' : 'Inactive'">Active</span></td><td class="right"><a class="btn btn-outline btn-sm" th:href="@{/lab/tests(edit=${t.id})}">Edit</a></td></tr></tbody></table></div></div>
+    <form class="card" method="post" th:action="@{/lab/tests}" th:object="${form}" novalidate>
+      <div class="card-h"><h2 th:text="${form.id != null ? 'Edit test' : 'Add test'}">Add test</h2></div><div class="card-b">
+        <input type="hidden" th:field="*{id}">
+        <div class="field"><label for="name">Test name <span class="req">*</span></label><input id="name" th:field="*{name}"><small class="err" th:if="${#fields.hasErrors('name')}" th:errors="*{name}"></small></div>
+        <div class="field"><label for="category">Category</label><input id="category" th:field="*{category}" placeholder="Blood test, X-ray, MRI..."></div>
+        <div class="field"><label for="price">Price (₹) <span class="req">*</span></label><input id="price" type="number" step="0.01" min="0" th:field="*{price}"><small class="err" th:if="${#fields.hasErrors('price')}" th:errors="*{price}"></small></div>
+        <div class="field"><label style="display:flex;gap:8px;align-items:center"><input type="checkbox" th:field="*{active}"> Active</label></div>
+        <button class="btn" type="submit">Save test</button> <a class="btn btn-ghost" th:if="${form.id != null}" th:href="@{/lab/tests}">New</a></div>
+    </form>
+  </div>
+</main>
+</body>
+</html>

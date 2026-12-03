@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security" th:replace="~{fragments/layout :: layout(~{::title}, ~{::main})}">
+<head><title>Patient profile - MediCare</title></head>
+<body>
+<main>
+  <div class="pagehead">
+    <div><nav th:replace="~{fragments/ui :: crumbs('Patients', ${patient.fullName})}"></nav><h1>Patient profile</h1></div>
+    <div class="actions">
+      <a class="btn btn-outline" sec:authorize="hasAnyRole('ADMIN','RECEPTIONIST')" th:href="@{/patients/{id}/edit(id=${patient.id})}">Edit details</a>
+      <a class="btn" sec:authorize="hasAnyRole('ADMIN','RECEPTIONIST')" th:href="@{/appointments/new(patientId=${patient.id})}">Book appointment</a>
+      <a class="btn btn-outline" sec:authorize="hasAnyRole('ADMIN','RECEPTIONIST')" th:href="@{/admissions/new(patientId=${patient.id})}">Admit</a>
+      <form sec:authorize="hasRole('ADMIN')" th:action="@{/patients/{id}/toggle(id=${patient.id})}" method="post" class="inline-form" th:attr="data-confirm=${patient.active ? 'Deactivate this patient record? Their portal login will also be disabled.' : 'Reactivate this patient record?'}">
+        <button class="btn btn-danger" th:text="${patient.active} ? 'Deactivate' : 'Reactivate'">Deactivate</button></form>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="profile-head">
+      <span class="avatar big" th:text="${#strings.substring(patient.fullName,0,1)}">A</span>
+      <div><h2 th:text="${patient.fullName}">Name</h2>
+        <div class="muted" th:text="${patient.patientCode}">PAT000001</div>
+        <span class="pill" th:classappend="${patient.active} ? 'pill-active' : 'pill-inactive'" th:text="${patient.active} ? 'Active' : 'Inactive'">Active</span></div>
+      <div class="facts">
+        <div><small>Age / Gender</small><span th:text="${patient.age + ' yrs / ' + #strings.capitalize(#strings.toLowerCase(patient.gender))}">30 / Male</span></div>
+        <div><small>Phone</small><span th:text="${patient.phone}">phone</span></div>
+        <div><small>Blood group</small><span th:text="${patient.bloodGroup != null ? patient.bloodGroup : '-'}">O+</span></div>
+        <div><small>Registered</small><span th:text="${#temporals.format(patient.registeredAt, 'dd MMM yyyy')}">date</span></div>
+      </div>
+    </div>
+    <div class="tabs" data-tabs role="tablist">
+      <button type="button" class="tab" data-tab="overview">Overview</button>
+      <button type="button" class="tab" data-tab="appointments">Appointments</button>
+      <button type="button" class="tab" data-tab="history" th:if="${showClinical}">Medical History</button>
+      <button type="button" class="tab" data-tab="prescriptions" th:if="${showClinical}">Prescriptions</button>
+      <button type="button" class="tab" data-tab="labs" th:if="${showClinical}">Lab Reports</button>
+      <button type="button" class="tab" data-tab="billing" th:if="${showBilling}">Billing</button>
+      <button type="button" class="tab" data-tab="admissions">Admissions / Discharge</button>
+    </div>
+  </div>
+
+  <div class="card" style="margin-top:-1px;border-top-left-radius:0;border-top-right-radius:0">
+    <!-- overview -->
+    <div class="tab-panel" id="tab-overview"><div class="card-b"><div class="grid g2">
+      <dl class="kv"><dt>Date of birth</dt><dd th:text="${#temporals.format(patient.dateOfBirth, 'dd MMM yyyy')}">dob</dd>
+        <dt>Email</dt><dd th:text="${patient.email != null ? patient.email : '-'}">email</dd>
+        <dt>Address</dt><dd th:text="${patient.address != null ? patient.address : '-'}">address</dd>
+        <dt>Portal account</dt><dd th:text="${patient.user != null ? 'Yes (' + patient.user.email + ')' : 'No portal login'}">acct</dd></dl>
+      <dl class="kv"><dt>Emergency contact</dt><dd th:text="${patient.emergencyContactName != null ? patient.emergencyContactName + ' - ' + patient.emergencyContactPhone : '-'}">ec</dd>
+        <dt th:if="${showClinical}">Allergies</dt><dd th:if="${showClinical}"><span th:if="${patient.allergies != null}" class="pill pill-emergency" th:text="${patient.allergies}">Allergy</span><span th:if="${patient.allergies == null}">None recorded</span></dd>
+        <dt th:if="${showClinical}">Medical background</dt><dd th:if="${showClinical}" th:text="${patient.medicalBackground != null ? patient.medicalBackground : '-'}">bg</dd></dl>
+    </div></div></div>
+
+    <!-- appointments -->
+    <div class="tab-panel" id="tab-appointments"><div class="table-wrap">
+      <table class="table" th:if="${not #lists.isEmpty(appointments)}"><thead><tr><th>Code</th><th>Date</th><th>Doctor</th><th>Department</th><th>Reason</th><th>Status</th></tr></thead>
+        <tbody><tr th:each="a : ${appointments}"><td th:text="${a.appointmentCode}">APT</td><td class="nowrap" th:text="${#temporals.format(a.appointmentDate, 'dd MMM yyyy') + ', ' + #temporals.format(a.appointmentTime, 'hh:mm a')}">d</td>
+          <td th:text="${a.doctor.name}">doc</td><td th:text="${a.department.name}">dept</td><td th:text="${a.reason}">reason</td><td><span th:replace="~{fragments/ui :: pill(${a.status})}"></span></td></tr></tbody></table>
+      <th:block th:if="${#lists.isEmpty(appointments)}"><div th:replace="~{fragments/ui :: empty('No appointments','')}"></div></th:block></div></div>
+
+    <!-- medical history -->
+    <div class="tab-panel" id="tab-history" th:if="${showClinical}"><div class="card-b">
+      <div th:each="c : ${consultations}" style="padding:14px 0;border-bottom:1px solid var(--line)">
+        <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><strong th:text="${#temporals.format(c.createdAt, 'dd MMM yyyy') + ' · ' + c.doctor.name}">date</strong><span class="muted small" th:text="${c.appointment.appointmentCode}">APT</span></div>
+        <dl class="kv" style="margin-top:8px"><dt>Symptoms</dt><dd th:text="${c.symptoms}">s</dd><dt>Observations</dt><dd th:text="${c.observations}">o</dd><dt>Diagnosis</dt><dd th:text="${c.diagnosis}">d</dd><dt>Treatment plan</dt><dd th:text="${c.treatmentPlan}">t</dd></dl>
+      </div>
+      <th:block th:if="${#lists.isEmpty(consultations)}"><div th:replace="~{fragments/ui :: empty('No consultation records','')}"></div></th:block></div></div>
+
+    <!-- prescriptions -->
+    <div class="tab-panel" id="tab-prescriptions" th:if="${showClinical}"><div class="table-wrap">
+      <table class="table" th:if="${not #lists.isEmpty(prescriptions)}"><thead><tr><th>Date</th><th>Doctor</th><th>Medicines</th><th></th></tr></thead>
+        <tbody><tr th:each="p : ${prescriptions}"><td th:text="${#temporals.format(p.createdAt, 'dd MMM yyyy')}">d</td><td th:text="${p.doctor.name}">doc</td>
+          <td><span th:each="i, st : ${p.items}" th:text="${i.medicineName + (st.last ? '' : ', ')}">Med</span></td><td class="right"><a class="btn btn-outline btn-sm" th:href="@{/prescriptions/{id}(id=${p.id})}">Open</a></td></tr></tbody></table>
+      <th:block th:if="${#lists.isEmpty(prescriptions)}"><div th:replace="~{fragments/ui :: empty('No prescriptions','')}"></div></th:block></div></div>
+
+    <!-- labs -->
+    <div class="tab-panel" id="tab-labs" th:if="${showClinical}"><div class="table-wrap">
+      <table class="table" th:if="${not #lists.isEmpty(labRequests)}"><thead><tr><th>Requested</th><th>Test</th><th>Doctor</th><th>Status</th><th></th></tr></thead>
+        <tbody><tr th:each="r : ${labRequests}"><td th:text="${#temporals.format(r.requestedAt, 'dd MMM yyyy')}">d</td><td th:text="${r.test.name}">t</td><td th:text="${r.doctor.name}">doc</td>
+          <td><span th:replace="~{fragments/ui :: pill(${r.status})}"></span></td><td class="right"><a class="btn btn-outline btn-sm" th:href="@{/lab/{id}(id=${r.id})}">Open</a></td></tr></tbody></table>
+      <th:block th:if="${#lists.isEmpty(labRequests)}"><div th:replace="~{fragments/ui :: empty('No lab requests','')}"></div></th:block></div></div>
+
+    <!-- billing -->
+    <div class="tab-panel" id="tab-billing" th:if="${showBilling}"><div class="table-wrap">
+      <table class="table" th:if="${not #lists.isEmpty(invoices)}"><thead><tr><th>Invoice</th><th>Date</th><th class="num">Total</th><th class="num">Paid</th><th class="num">Balance</th><th>Status</th><th></th></tr></thead>
+        <tbody><tr th:each="i : ${invoices}"><td th:text="${i.invoiceNumber}">INV</td><td th:text="${#temporals.format(i.createdAt, 'dd MMM yyyy')}">d</td>
+          <td class="num"><span th:replace="~{fragments/ui :: money(${i.total})}"></span></td><td class="num"><span th:replace="~{fragments/ui :: money(${i.paidAmount})}"></span></td><td class="num"><span th:replace="~{fragments/ui :: money(${i.balance})}"></span></td>
+          <td><span th:replace="~{fragments/ui :: pill(${i.status})}"></span></td><td class="right"><a class="btn btn-outline btn-sm" th:href="@{/billing/{id}(id=${i.id})}">Open</a></td></tr></tbody></table>
+      <th:block th:if="${#lists.isEmpty(invoices)}"><div th:replace="~{fragments/ui :: empty('No invoices','')}"></div></th:block></div></div>
+
+    <!-- admissions -->
+    <div class="tab-panel" id="tab-admissions"><div class="table-wrap">
+      <table class="table" th:if="${not #lists.isEmpty(admissions)}"><thead><tr><th>Admission</th><th>Admitted</th><th>Discharged</th><th>Bed</th><th>Doctor</th><th>Status</th><th></th></tr></thead>
+        <tbody><tr th:each="a : ${admissions}"><td th:text="${a.admissionCode}">ADM</td><td th:text="${#temporals.format(a.admittedAt, 'dd MMM yyyy')}">d</td>
+          <td th:text="${a.dischargedAt != null ? #temporals.format(a.dischargedAt, 'dd MMM yyyy') : '-'}">d</td><td th:text="${a.bed.label}">bed</td><td th:text="${a.doctor.name}">doc</td>
+          <td><span th:replace="~{fragments/ui :: pill(${a.status})}"></span></td>
+          <td class="right"><a class="btn btn-outline btn-sm" sec:authorize="hasAnyRole('ADMIN','RECEPTIONIST','DOCTOR')" th:href="@{/admissions/{id}(id=${a.id})}">Open</a></td></tr></tbody></table>
+      <th:block th:if="${#lists.isEmpty(admissions)}"><div th:replace="~{fragments/ui :: empty('No admissions','')}"></div></th:block></div></div>
+  </div>
+</main>
+</body>
+</html>

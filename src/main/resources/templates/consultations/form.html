@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/layout :: layout(~{::title}, ~{::main})}">
+<head><title>Consultation - MediCare</title></head>
+<body>
+<main>
+  <div class="pagehead"><div><nav th:replace="~{fragments/ui :: crumbs('Consultations', 'Consultation')}"></nav>
+    <h1 th:text="${editing ? 'Update consultation' : 'New consultation'}">Consultation</h1></div></div>
+
+  <div class="card" style="margin-bottom:20px"><div class="profile-head" style="padding:16px 20px">
+    <span class="avatar" th:text="${#strings.substring(patient.fullName,0,1)}">A</span>
+    <div><strong th:text="${patient.fullName}">Patient</strong> <span class="muted small" th:text="${patient.patientCode}">code</span>
+      <div class="muted small" th:text="${patient.age + ' yrs · ' + #strings.capitalize(#strings.toLowerCase(patient.gender)) + ' · Blood group ' + (patient.bloodGroup != null ? patient.bloodGroup : 'unknown')}">info</div></div>
+    <div class="facts"><div><small>Appointment</small><span th:text="${appointment.appointmentCode + ' · ' + #temporals.format(appointment.appointmentDate,'dd MMM') + ' ' + #temporals.format(appointment.appointmentTime,'hh:mm a')}">apt</span></div>
+      <div><small>Reason</small><span th:text="${appointment.reason != null ? appointment.reason : '-'}">r</span></div></div>
+  </div></div>
+  <div class="alert alert-err" th:if="${patient.allergies != null}"><strong>Allergies:</strong> <span th:text="${patient.allergies}">x</span></div>
+
+  <div class="grid g-main">
+    <form class="card" method="post" th:object="${form}" th:action="@{/consultations}" novalidate>
+      <input type="hidden" th:field="*{appointmentId}">
+      <div class="form-section"><h3>1. Clinical notes</h3>
+        <div class="field"><label for="symptoms">Symptoms <span class="req">*</span></label><textarea id="symptoms" th:field="*{symptoms}"></textarea><small class="err" th:if="${#fields.hasErrors('symptoms')}" th:errors="*{symptoms}"></small></div>
+        <div class="field"><label for="observations">Observations / examination</label><textarea id="observations" th:field="*{observations}"></textarea></div>
+        <div class="field"><label for="diagnosis">Diagnosis <span class="req">*</span></label><textarea id="diagnosis" th:field="*{diagnosis}"></textarea><small class="err" th:if="${#fields.hasErrors('diagnosis')}" th:errors="*{diagnosis}"></small></div>
+        <div class="field"><label for="treatmentPlan">Treatment plan</label><textarea id="treatmentPlan" th:field="*{treatmentPlan}"></textarea></div>
+      </div>
+      <div class="form-section"><h3>2. Prescription</h3>
+        <p class="muted small">Leave empty if no medicines are needed. Medicines that match the pharmacy catalogue can be dispensed directly.</p>
+        <div class="rx-row rx-head"><span>Medicine</span><span>Dosage</span><span>Frequency</span><span>Duration</span><span>Qty</span><span>Instructions</span><span></span></div>
+        <div id="rx-rows">
+          <div class="rx-row" th:each="it, st : *{items}" th:attr="data-i=${st.index}">
+            <input th:field="*{items[__${st.index}__].medicineName}" list="meds" placeholder="Medicine" aria-label="Medicine">
+            <input th:field="*{items[__${st.index}__].dosage}" placeholder="e.g. 500 mg" aria-label="Dosage">
+            <input th:field="*{items[__${st.index}__].frequency}" placeholder="e.g. twice daily" aria-label="Frequency">
+            <input th:field="*{items[__${st.index}__].duration}" placeholder="e.g. 5 days" aria-label="Duration">
+            <input type="number" min="1" th:field="*{items[__${st.index}__].quantity}" aria-label="Quantity">
+            <input th:field="*{items[__${st.index}__].instructions}" placeholder="Instructions" aria-label="Instructions">
+            <button type="button" class="btn btn-ghost btn-sm" data-rx-remove aria-label="Remove row">&times;</button>
+          </div>
+        </div>
+        <datalist id="meds"><option th:each="m : ${medicines}" th:value="${m.name}"></option></datalist>
+        <button type="button" class="btn btn-outline btn-sm" id="rx-add"><svg class="ic"><use href="#i-plus"/></svg> Add medicine</button>
+        <div class="field" style="margin-top:14px"><label for="prescriptionNotes">Prescription notes</label><input id="prescriptionNotes" th:field="*{prescriptionNotes}" placeholder="e.g. Take after meals"></div>
+      </div>
+      <div class="form-section"><h3>3. Recommend laboratory tests</h3>
+        <div class="checks"><label th:each="t : ${labTests}"><input type="checkbox" name="labTestIds" th:value="${t.id}" th:checked="${form.labTestIds.contains(t.id)}"> <span th:text="${t.name}">Test</span> <span class="muted small" th:text="${'(₹' + t.price + ')'}">price</span></label></div>
+        <div class="field" style="max-width:220px;margin-top:12px"><label for="labPriority">Priority</label><select id="labPriority" th:field="*{labPriority}"><option th:each="p : ${priorities}" th:value="${p}" th:text="${#strings.capitalize(#strings.toLowerCase(p))}">Routine</option></select></div>
+      </div>
+      <div class="form-actions"><a class="btn btn-outline" th:href="@{/consultations/queue}">Cancel</a><button class="btn" type="submit">Save &amp; complete appointment</button></div>
+    </form>
+
+    <div class="stack">
+      <div class="card"><div class="card-h"><h2>Patient background</h2></div><div class="card-b"><p class="small" th:text="${patient.medicalBackground != null ? patient.medicalBackground : 'No background recorded.'}">bg</p></div></div>
+      <div class="card"><div class="card-h"><h2>Previous consultations</h2></div>
+        <ul class="list" th:if="${not #lists.isEmpty(history)}"><li th:each="c : ${history}" style="display:block"><strong class="small" th:text="${#temporals.format(c.createdAt,'dd MMM yyyy') + ' · ' + c.doctor.name}">d</strong><div class="small muted" th:text="${c.diagnosis}">dx</div></li></ul>
+        <th:block th:if="${#lists.isEmpty(history)}"><div th:replace="~{fragments/ui :: empty('First visit','No earlier consultations on record.')}"></div></th:block></div>
+    </div>
+  </div>
+</main>
+</body>
+</html>

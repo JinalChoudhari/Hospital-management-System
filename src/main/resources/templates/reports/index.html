@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/layout :: layout(~{::title}, ~{::main})}">
+<head><title>Reports - MediCare</title></head>
+<body>
+<main>
+  <div class="pagehead"><div><nav th:replace="~{fragments/ui :: crumbs('Reports','Analytics')}"></nav><h1>Reports &amp; analytics</h1></div>
+    <div class="actions"><button type="button" class="btn btn-outline" data-print><svg class="ic"><use href="#i-print"/></svg> Print</button>
+      <a class="btn btn-outline" th:href="@{/reports/export/appointments.csv(from=${from},to=${to})}">Export appointments CSV</a>
+      <a class="btn btn-outline" th:href="@{/reports/export/payments.csv(from=${from},to=${to})}">Export payments CSV</a></div></div>
+  <form class="card filters no-print" method="get" th:action="@{/reports}" style="margin-bottom:20px;border-radius:12px;border-bottom:1px solid var(--line)">
+    <div class="field"><label for="from">From</label><input id="from" type="date" name="from" th:value="${from}"></div>
+    <div class="field"><label for="to">To</label><input id="to" type="date" name="to" th:value="${to}"></div>
+    <button class="btn" type="submit">Apply</button><span class="muted small">Showing <strong th:text="${#temporals.format(from,'dd MMM yyyy')}">a</strong> to <strong th:text="${#temporals.format(to,'dd MMM yyyy')}">b</strong></span></form>
+
+  <div class="statbar">
+    <div class="stat"><div class="label">New patients</div><div class="value teal" th:text="${report.registrationTotal}">0</div></div>
+    <div class="stat"><div class="label">Appointments</div><div class="value" th:text="${report.appointmentTotal}">0</div></div>
+    <div class="stat"><div class="label">Discharges</div><div class="value" th:text="${report.dischargeCount}">0</div></div>
+    <div class="stat"><div class="label">Lab requests</div><div class="value" th:text="${report.labTotal}">0</div></div>
+    <div class="stat"><div class="label">Collected</div><div class="value teal"><span th:replace="~{fragments/ui :: money(${report.collected})}"></span></div><div class="sub">Invoiced <span th:replace="~{fragments/ui :: money(${report.invoiced})}"></span> (<span th:text="${report.invoiceCount}">0</span>)</div></div>
+    <div class="stat"><div class="label">Outstanding (all time)</div><div class="value warn"><span th:replace="~{fragments/ui :: money(${report.outstanding})}"></span></div></div>
+  </div>
+
+  <div class="grid g2" style="margin-bottom:20px">
+    <div class="card"><div class="card-h"><h2>Patient registrations</h2></div><div class="card-b"><div class="chart-box"><canvas id="rReg"></canvas></div></div></div>
+    <div class="card"><div class="card-h"><h2>Appointment volume</h2></div><div class="card-b"><div class="chart-box"><canvas id="rAppt"></canvas></div></div></div>
+    <div class="card"><div class="card-h"><h2>Appointments by status</h2></div><div class="card-b"><div class="chart-box"><canvas id="rStatus"></canvas></div></div></div>
+    <div class="card"><div class="card-h"><h2>Revenue collected</h2></div><div class="card-b"><div class="chart-box"><canvas id="rRev"></canvas></div></div></div>
+  </div>
+
+  <div class="grid g2" style="margin-bottom:20px">
+    <div class="card"><div class="card-h"><h2>Doctor-wise appointments</h2></div>
+      <table class="table" th:if="${not #maps.isEmpty(report.appointmentsByDoctor)}"><thead><tr><th>Doctor</th><th class="num">Appointments</th></tr></thead><tbody><tr th:each="e : ${report.appointmentsByDoctor}"><td th:text="${e.key}">d</td><td class="num" th:text="${e.value}">0</td></tr></tbody></table>
+      <th:block th:if="${#maps.isEmpty(report.appointmentsByDoctor)}"><div th:replace="~{fragments/ui :: empty('No data in range','')}"></div></th:block></div>
+    <div class="card"><div class="card-h"><h2>Department-wise patient distribution</h2></div>
+      <table class="table" th:if="${not #maps.isEmpty(report.patientsByDepartment)}"><thead><tr><th>Department</th><th class="num">Patients</th><th class="num">Appointments</th></tr></thead>
+        <tbody><tr th:each="e : ${report.patientsByDepartment}"><td th:text="${e.key}">d</td><td class="num" th:text="${e.value}">0</td><td class="num" th:text="${report.appointmentsByDepartment.get(e.key)}">0</td></tr></tbody></table>
+      <th:block th:if="${#maps.isEmpty(report.patientsByDepartment)}"><div th:replace="~{fragments/ui :: empty('No data in range','')}"></div></th:block></div>
+  </div>
+
+  <div class="grid g3" style="margin-bottom:20px">
+    <div class="card"><div class="card-h"><h2>Bed occupancy (now)</h2></div><ul class="list"><li th:each="e : ${report.bedStats}"><span th:text="${#strings.capitalize(#strings.toLowerCase(e.key))}">s</span><strong th:text="${e.value}">0</strong></li></ul></div>
+    <div class="card"><div class="card-h"><h2>Laboratory requests</h2></div><ul class="list"><li th:each="e : ${report.labByStatus}"><span th:text="${#strings.capitalize(#strings.toLowerCase(#strings.replace(e.key,'_',' ')))}">s</span><strong th:text="${e.value}">0</strong></li></ul></div>
+    <div class="card"><div class="card-h"><h2>Low-stock medicines</h2></div><ul class="list"><li th:each="m : ${report.lowStock}"><span th:text="${m.name}">m</span><span class="pill pill-low_stock" th:text="${m.availableStock + ' left'}">5</span></li><li th:if="${#lists.isEmpty(report.lowStock)}" class="muted">None</li></ul></div>
+  </div>
+
+  <div class="card" style="margin-bottom:20px"><div class="card-h"><h2>Admissions in range</h2></div><div class="table-wrap">
+    <table class="table" th:if="${not #lists.isEmpty(report.admissionsList)}"><thead><tr><th>Admission</th><th>Patient</th><th>Bed</th><th>Doctor</th><th>Admitted</th><th>Discharged</th><th>Status</th></tr></thead>
+      <tbody><tr th:each="a : ${report.admissionsList}"><td th:text="${a.admissionCode}">a</td><td th:text="${a.patient.fullName}">p</td><td th:text="${a.bed.label}">b</td><td th:text="${a.doctor.name}">d</td><td th:text="${#temporals.format(a.admittedAt,'dd MMM yyyy')}">d</td><td th:text="${a.dischargedAt != null ? #temporals.format(a.dischargedAt,'dd MMM yyyy') : '-'}">d</td><td><span th:replace="~{fragments/ui :: pill(${a.status})}"></span></td></tr></tbody></table>
+    <th:block th:if="${#lists.isEmpty(report.admissionsList)}"><div th:replace="~{fragments/ui :: empty('No admissions in this range','')}"></div></th:block></div></div>
+
+  <div class="grid g2" style="margin-bottom:20px">
+    <div class="card"><div class="card-h"><h2>Pharmacy expiry (within 90 days or expired)</h2></div><div class="table-wrap">
+      <table class="table" th:if="${not #lists.isEmpty(report.expiring)}"><thead><tr><th>Medicine</th><th>Batch</th><th>Expiry</th><th class="num">Qty</th></tr></thead>
+        <tbody><tr th:each="b : ${report.expiring}"><td th:text="${b.medicine.name}">m</td><td th:text="${b.batchNumber}">b</td><td th:text="${#temporals.format(b.expiryDate,'dd MMM yyyy')}">d</td><td class="num" th:text="${b.quantity}">0</td></tr></tbody></table>
+      <th:block th:if="${#lists.isEmpty(report.expiring)}"><div th:replace="~{fragments/ui :: empty('No expiry concerns','')}"></div></th:block></div></div>
+    <div class="card"><div class="card-h"><h2>Pending payments</h2></div><div class="table-wrap">
+      <table class="table" th:if="${not #lists.isEmpty(report.pendingInvoices)}"><thead><tr><th>Invoice</th><th>Patient</th><th class="num">Balance</th></tr></thead>
+        <tbody><tr th:each="i : ${report.pendingInvoices}"><td><a th:href="@{/billing/{id}(id=${i.id})}" th:text="${i.invoiceNumber}">i</a></td><td th:text="${i.patient.fullName}">p</td><td class="num"><span th:replace="~{fragments/ui :: money(${i.balance})}"></span></td></tr></tbody></table>
+      <th:block th:if="${#lists.isEmpty(report.pendingInvoices)}"><div th:replace="~{fragments/ui :: empty('No outstanding balances','')}"></div></th:block></div></div>
+  </div>
+
+  <div class="card"><div class="card-h"><h2>Payments in range</h2></div><div class="table-wrap">
+    <table class="table" th:if="${not #lists.isEmpty(report.payments)}"><thead><tr><th>Date</th><th>Invoice</th><th>Patient</th><th>Method</th><th class="num">Amount</th></tr></thead>
+      <tbody><tr th:each="p : ${report.payments}"><td th:text="${#temporals.format(p.paidAt,'dd MMM yyyy, hh:mm a')}">d</td><td th:text="${p.invoice.invoiceNumber}">i</td><td th:text="${p.invoice.patient.fullName}">p</td><td th:text="${#strings.capitalize(#strings.toLowerCase(#strings.replace(p.method,'_',' ')))}">m</td><td class="num"><span th:replace="~{fragments/ui :: money(${p.amount})}"></span></td></tr></tbody></table>
+    <th:block th:if="${#lists.isEmpty(report.payments)}"><div th:replace="~{fragments/ui :: empty('No payments in this range','')}"></div></th:block></div></div>
+
+  <script th:inline="javascript">
+    window.addEventListener('DOMContentLoaded', function () {
+      var reg = /*[[${report.registrations}]]*/ {};
+      var appt = /*[[${report.appointmentsPerDay}]]*/ {};
+      var status = /*[[${report.appointmentsByStatus}]]*/ {};
+      var rev = /*[[${report.revenuePerDay}]]*/ {};
+      MediCare.chart('rReg', 'bar', Object.keys(reg), Object.values(reg), 'New patients', '#16A36A');
+      MediCare.chart('rAppt', 'line', Object.keys(appt), Object.values(appt), 'Appointments');
+      MediCare.chart('rStatus', 'doughnut', Object.keys(status), Object.values(status), 'Appointments');
+      MediCare.chart('rRev', 'bar', Object.keys(rev), Object.values(rev), 'Revenue (INR)');
+    });
+  </script>
+</main>
+</body>
+</html>

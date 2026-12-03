@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/layout :: layout(~{::title}, ~{::main})}">
+<head><title>My profile - MediCare</title></head>
+<body>
+<main>
+  <div class="pagehead"><div><nav th:replace="~{fragments/ui :: crumbs(null,'My profile')}"></nav><h1>My profile</h1></div><div class="actions"><a class="btn btn-outline" th:href="@{/profile/password}">Change password</a></div></div>
+  <div class="grid g2">
+    <form class="card" method="post" th:object="${form}" th:action="@{/profile}" novalidate>
+      <div class="card-h"><h2>Personal information</h2></div><div class="card-b">
+        <div class="field"><label for="fullName">Full name</label><input id="fullName" th:field="*{fullName}"><small class="err" th:if="${#fields.hasErrors('fullName')}" th:errors="*{fullName}"></small></div>
+        <div class="field"><label for="phone">Phone</label><input id="phone" th:field="*{phone}"></div>
+        <button class="btn" type="submit">Save changes</button></div></form>
+    <div class="card"><div class="card-h"><h2>Account</h2></div><div class="card-b"><dl class="kv"><dt>Email</dt><dd th:text="${me.email}">e</dd><dt>Role</dt><dd th:text="${#strings.capitalize(#strings.toLowerCase(me.role))}">r</dd><dt>Status</dt><dd><span th:replace="~{fragments/ui :: pill(${me.status})}"></span></dd><dt>Member since</dt><dd th:text="${#temporals.format(me.createdAt,'dd MMM yyyy')}">d</dd></dl></div></div>
+  </div>
+</main>
+</body>
+</html>

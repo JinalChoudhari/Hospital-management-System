@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/layout :: layout(~{::title}, ~{::main})}">
+<head><title>Patient registration - MediCare</title></head>
+<body>
+<main>
+  <div class="pagehead">
+    <div><nav th:replace="~{fragments/ui :: crumbs('Patients', ${patient != null ? 'Edit patient' : 'Register patient'})}"></nav>
+      <h1 th:text="${patient != null ? 'Edit ' + patient.fullName : 'Register new patient'}">Register new patient</h1></div>
+  </div>
+  <form class="card" method="post" th:object="${form}" th:action="${patient != null} ? @{/patients/{id}/edit(id=${patient.id})} : @{/patients/new}" novalidate>
+    <div class="form-section">
+      <h3>1. Personal details</h3>
+      <div class="fg">
+        <div class="field full"><label for="fullName">Full name <span class="req">*</span></label><input id="fullName" th:field="*{fullName}" autofocus><small class="err" th:if="${#fields.hasErrors('fullName')}" th:errors="*{fullName}"></small></div>
+        <div class="field"><label for="dateOfBirth">Date of birth <span class="req">*</span></label><input id="dateOfBirth" type="date" th:field="*{dateOfBirth}"><small class="err" th:if="${#fields.hasErrors('dateOfBirth')}" th:errors="*{dateOfBirth}"></small></div>
+        <div class="field"><label for="gender">Gender <span class="req">*</span></label>
+          <select id="gender" th:field="*{gender}"><option value="">Select</option><option th:each="g : ${genders}" th:value="${g}" th:text="${#strings.capitalize(#strings.toLowerCase(g))}">Male</option></select>
+          <small class="err" th:if="${#fields.hasErrors('gender')}" th:errors="*{gender}"></small></div>
+        <div class="field"><label for="bloodGroup">Blood group</label>
+          <select id="bloodGroup" th:field="*{bloodGroup}"><option value="">Unknown</option><option th:each="b : ${ {'A+','A-','B+','B-','AB+','AB-','O+','O-'} }" th:value="${b}" th:text="${b}">A+</option></select></div>
+      </div>
+    </div>
+    <div class="form-section">
+      <h3>2. Contact information</h3>
+      <div class="fg">
+        <div class="field"><label for="phone">Phone <span class="req">*</span></label><input id="phone" th:field="*{phone}" inputmode="tel"><small class="err" th:if="${#fields.hasErrors('phone')}" th:errors="*{phone}"></small></div>
+        <div class="field"><label for="email">Email</label><input id="email" type="email" th:field="*{email}" th:readonly="${patient != null and patient.user != null}"><small class="err" th:if="${#fields.hasErrors('email')}" th:errors="*{email}"></small></div>
+        <div class="field full"><label for="address">Address</label><textarea id="address" th:field="*{address}" style="min-height:64px"></textarea><small class="err" th:if="${#fields.hasErrors('address')}" th:errors="*{address}"></small></div>
+      </div>
+    </div>
+    <div class="form-section">
+      <h3>3. Emergency contact</h3>
+      <div class="fg">
+        <div class="field"><label for="ecn">Contact name</label><input id="ecn" th:field="*{emergencyContactName}"></div>
+        <div class="field"><label for="ecp">Contact phone</label><input id="ecp" th:field="*{emergencyContactPhone}" inputmode="tel"></div>
+      </div>
+    </div>
+    <div class="form-section">
+      <h3>4. Medical background</h3>
+      <div class="fg">
+        <div class="field full"><label for="mb">Relevant medical history</label><textarea id="mb" th:field="*{medicalBackground}"></textarea></div>
+        <div class="field full"><label for="al">Known allergies</label><input id="al" th:field="*{allergies}" placeholder="e.g. Penicillin, peanuts"></div>
+      </div>
+    </div>
+    <div class="form-section" th:if="${patient == null}">
+      <h3>5. Patient portal login (optional)</h3>
+      <div class="field"><label style="display:flex;gap:8px;align-items:center;font-weight:400"><input type="checkbox" th:field="*{createAccount}" id="createAccount"> Create a portal account so the patient can sign in (uses the email above)</label></div>
+      <div class="field" style="max-width:340px"><label for="password">Temporary password</label><input id="password" type="password" th:field="*{password}" autocomplete="new-password">
+        <div class="hint">At least 8 characters with upper case, lower case and a digit. Required only if creating an account.</div></div>
+    </div>
+    <div class="form-actions"><a class="btn btn-outline" th:href="${patient != null} ? @{/patients/{id}(id=${patient.id})} : @{/patients}">Cancel</a><button class="btn" type="submit">Save patient</button></div>
+  </form>
+</main>
+</body>
+</html>

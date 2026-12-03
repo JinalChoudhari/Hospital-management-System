@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/layout :: layout(~{::title}, ~{::main})}">
+<head><title>Medicine - MediCare</title></head>
+<body>
+<main>
+  <div class="pagehead"><div><nav th:replace="~{fragments/ui :: crumbs('Pharmacy', ${form.id != null ? 'Edit medicine' : 'Add medicine'})}"></nav><h1 th:text="${form.id != null ? 'Edit medicine' : 'Add medicine'}">Medicine</h1></div></div>
+  <form class="card" style="max-width:720px" method="post" th:object="${form}" th:action="${form.id != null} ? @{/pharmacy/medicines/{id}/edit(id=${form.id})} : @{/pharmacy/medicines/new}" novalidate>
+    <div class="form-section"><div class="fg">
+      <div class="field full"><label for="name">Medicine name <span class="req">*</span></label><input id="name" th:field="*{name}" autofocus><small class="err" th:if="${#fields.hasErrors('name')}" th:errors="*{name}"></small></div>
+      <div class="field"><label for="category">Category</label><input id="category" th:field="*{category}" placeholder="e.g. Antibiotic"></div>
+      <div class="field"><label for="unit">Unit</label><input id="unit" th:field="*{unit}" placeholder="tablet, capsule, ml..."></div>
+      <div class="field"><label for="unitPrice">Unit price (₹) <span class="req">*</span></label><input id="unitPrice" type="number" step="0.01" min="0" th:field="*{unitPrice}"><small class="err" th:if="${#fields.hasErrors('unitPrice')}" th:errors="*{unitPrice}"></small></div>
+      <div class="field"><label for="reorderLevel">Reorder / low-stock level</label><input id="reorderLevel" type="number" min="0" th:field="*{reorderLevel}"></div>
+      <div class="field"><label style="display:flex;gap:8px;align-items:center"><input type="checkbox" th:field="*{active}"> Active in catalogue</label></div>
+    </div></div>
+    <div class="form-actions"><a class="btn btn-outline" th:href="@{/pharmacy}">Cancel</a><button class="btn" type="submit">Save medicine</button></div>
+  </form>
+</main>
+</body>
+</html>

@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/layout :: layout(~{::title}, ~{::main})}">
+<head><title>Dashboard - MediCare</title></head>
+<body>
+<main>
+  <div class="pagehead">
+    <div>
+      <div class="crumbs" th:text="${#temporals.format(today, 'EEEE, dd MMMM yyyy')}">Today</div>
+      <h1 th:text="${greeting + ', ' + me.fullName.split(' ')[0]}">Good morning, Administrator</h1>
+    </div>
+    <div class="actions">
+      <form method="get" th:action="@{/dashboard}" class="actions">
+        <label for="days" class="sr-only">Period</label>
+        <select id="days" name="days" onchange="this.form.submit()" style="width:auto">
+          <option value="7" th:selected="${days == 7}">Last 7 days</option>
+          <option value="14" th:selected="${days == 14}">Last 14 days</option>
+          <option value="30" th:selected="${days == 30}">Last 30 days</option>
+        </select>
+      </form>
+      <a class="btn" th:href="@{/patients/new}"><svg class="ic"><use href="#i-plus"/></svg> Register patient</a>
+    </div>
+  </div>
+
+  <div class="statbar">
+    <div class="stat"><div class="label">Registered patients</div><div class="value teal" th:text="${totalPatients}">0</div></div>
+    <div class="stat"><div class="label">Today's appointments</div><div class="value" th:text="${todayAppointments}">0</div><div class="sub"><span th:text="${pendingAppointments}">0</span> awaiting confirmation</div></div>
+    <div class="stat"><div class="label">Beds available</div><div class="value" th:text="${bedsAvailable}">0</div><div class="sub"><span th:text="${bedsOccupied}">0</span> occupied &middot; <span th:text="${bedsReserved}">0</span> reserved</div></div>
+    <div class="stat"><div class="label">Active doctors / staff</div><div class="value" th:text="${activeDoctors + ' / ' + staffCount}">0</div></div>
+    <div class="stat"><div class="label">Today's revenue</div><div class="value"><span th:replace="~{fragments/ui :: money(${todayRevenue})}"></span></div>
+      <div class="sub"><span th:replace="~{fragments/ui :: money(${pendingPayments})}"></span> pending (<span th:text="${pendingInvoiceCount}">0</span> bills)</div></div>
+  </div>
+
+  <div class="alert alert-warn" th:if="${expiredBatches > 0 or pendingLab > 0 or not #lists.isEmpty(lowStock)}">
+    <strong>Attention:</strong>
+    <span th:if="${not #lists.isEmpty(lowStock)}"><a th:href="@{/pharmacy}" th:text="${#lists.size(lowStock) + ' low-stock medicine(s)'}"></a> &middot; </span>
+    <span th:if="${expiredBatches > 0}"><a th:href="@{/pharmacy}" th:text="${expiredBatches + ' batch(es) expired or expiring within 30 days'}"></a> &middot; </span>
+    <span th:if="${pendingLab > 0}"><a th:href="@{/lab}" th:text="${pendingLab + ' open lab request(s)'}"></a></span>
+  </div>
+
+  <div class="grid g2" style="margin-bottom:20px">
+    <div class="card"><div class="card-h"><h2>Appointment trend</h2></div><div class="card-b"><div class="chart-box"><canvas id="cAppt"></canvas></div></div></div>
+    <div class="card"><div class="card-h"><h2>Patient registrations</h2></div><div class="card-b"><div class="chart-box"><canvas id="cReg"></canvas></div></div></div>
+  </div>
+
+  <div class="grid g-main" style="margin-bottom:20px">
+    <div class="stack">
+      <div class="card"><div class="card-h"><h2>Revenue collected</h2><a th:href="@{/reports}" class="small">Full reports</a></div><div class="card-b"><div class="chart-box"><canvas id="cRev"></canvas></div></div></div>
+      <div class="card">
+        <div class="card-h"><h2>Upcoming appointments</h2><a th:href="@{/appointments}" class="small">Open calendar</a></div>
+        <div class="card-b flush table-wrap">
+          <table class="table" th:if="${not #lists.isEmpty(upcoming)}">
+            <thead><tr><th>When</th><th>Patient</th><th>Doctor</th><th>Status</th></tr></thead>
+            <tbody><tr th:each="a : ${upcoming}">
+              <td class="nowrap" th:text="${#temporals.format(a.appointmentDate, 'dd MMM') + ', ' + #temporals.format(a.appointmentTime, 'hh:mm a')}">when</td>
+              <td><a th:href="@{/patients/{id}(id=${a.patient.id})}" th:text="${a.patient.fullName}">Patient</a></td>
+              <td th:text="${a.doctor.name}">Doctor</td>
+              <td><span th:replace="~{fragments/ui :: pill(${a.status})}"></span></td></tr></tbody>
+          </table>
+          <th:block th:if="${#lists.isEmpty(upcoming)}"><div th:replace="~{fragments/ui :: empty('No upcoming appointments','New bookings will show here.')}"></div></th:block>
+        </div>
+      </div>
+    </div>
+    <div class="stack">
+      <div class="card"><div class="card-h"><h2>Bed availability</h2><a th:href="@{/admissions/beds}" class="small">Bed map</a></div>
+        <div class="card-b"><div class="bars">
+          <div class="bar"><span>Available</span><div class="track"><i th:style="${'width:' + (bedsAvailable + bedsOccupied + bedsReserved == 0 ? 0 : bedsAvailable * 100 / (bedsAvailable + bedsOccupied + bedsReserved)) + '%;background:#16A36A'}"></i></div><b th:text="${bedsAvailable}">0</b></div>
+          <div class="bar"><span>Occupied</span><div class="track"><i th:style="${'width:' + (bedsAvailable + bedsOccupied + bedsReserved == 0 ? 0 : bedsOccupied * 100 / (bedsAvailable + bedsOccupied + bedsReserved)) + '%;background:#D9535D'}"></i></div><b th:text="${bedsOccupied}">0</b></div>
+          <div class="bar"><span>Reserved</span><div class="track"><i th:style="${'width:' + (bedsAvailable + bedsOccupied + bedsReserved == 0 ? 0 : bedsReserved * 100 / (bedsAvailable + bedsOccupied + bedsReserved)) + '%;background:#E9A23B'}"></i></div><b th:text="${bedsReserved}">0</b></div>
+        </div><p class="muted small" style="margin-top:12px"><span th:text="${activeAdmissions}">0</span> active admission(s)</p></div></div>
+      <div class="card"><div class="card-h"><h2>Appointments by department</h2></div>
+        <div class="card-b">
+          <div class="bars" th:if="${not #maps.isEmpty(deptSummary)}">
+            <div class="bar" th:each="e : ${deptSummary}"><span th:text="${e.key}">Dept</span><div class="track"><i th:style="${'width:' + (e.value * 100 / deptMax) + '%'}"></i></div><b th:text="${e.value}">0</b></div>
+          </div>
+          <th:block th:if="${#maps.isEmpty(deptSummary)}"><div th:replace="~{fragments/ui :: empty('No data yet','Department figures appear once appointments exist.')}"></div></th:block>
+        </div></div>
+      <div class="card"><div class="card-h"><h2>Low-stock medicines</h2><a th:href="@{/pharmacy}" class="small">Pharmacy</a></div>
+        <ul class="list" th:if="${not #lists.isEmpty(lowStock)}">
+          <li th:each="m : ${lowStock}"><a th:href="@{/pharmacy/medicines/{id}(id=${m.id})}" th:text="${m.name}">Medicine</a><span class="pill pill-low_stock" th:text="${m.availableStock + ' left'}">5 left</span></li>
+        </ul>
+        <th:block th:if="${#lists.isEmpty(lowStock)}"><div th:replace="~{fragments/ui :: empty('Stock levels are healthy','')}"></div></th:block></div>
+    </div>
+  </div>
+
+  <div class="grid g2">
+    <div class="card"><div class="card-h"><h2>Recent patient registrations</h2><a th:href="@{/patients}" class="small">All patients</a></div>
+      <ul class="list"><li th:each="p : ${recentPatients}"><div><a th:href="@{/patients/{id}(id=${p.id})}" th:text="${p.fullName}">Name</a><div class="meta" th:text="${p.patientCode + ' · ' + p.phone}">code</div></div>
+        <span class="meta" th:text="${#temporals.format(p.registeredAt, 'dd MMM, hh:mm a')}">date</span></li></ul></div>
+    <div class="card"><div class="card-h"><h2>Recent activity</h2><a th:href="@{/audit}" class="small">Audit log</a></div>
+      <ul class="list"><li th:each="a : ${activities}"><div><strong class="small" th:text="${#strings.replace(a.action, '_', ' ')}">ACTION</strong><div class="meta" th:text="${a.details}">details</div></div>
+        <span class="meta" th:text="${#temporals.format(a.createdAt, 'dd MMM, hh:mm a')}">time</span></li>
+        <li th:if="${#lists.isEmpty(activities)}" class="muted">No activity recorded yet.</li></ul></div>
+  </div>
+
+  <script th:inline="javascript">
+    window.addEventListener('DOMContentLoaded', function () {
+      MediCare.chart('cAppt', 'line', /*[[${apptTrend.keySet()}]]*/ [], /*[[${apptTrend.values()}]]*/ [], 'Appointments');
+      MediCare.chart('cReg', 'bar', /*[[${regTrend.keySet()}]]*/ [], /*[[${regTrend.values()}]]*/ [], 'New patients', '#16A36A');
+      MediCare.chart('cRev', 'bar', /*[[${revTrend.keySet()}]]*/ [], /*[[${revTrend.values()}]]*/ [], 'Revenue (INR)', '#087F8C');
+    });
+  </script>
+</main>
+</body>
+</html>

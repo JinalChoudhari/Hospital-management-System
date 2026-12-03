@@ -1,0 +1,13 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/layout :: layout(~{::title}, ~{::main})}">
+<head><title>Audit log - MediCare</title></head>
+<body>
+<main>
+  <div class="pagehead"><div><nav th:replace="~{fragments/ui :: crumbs('Staff / Settings','Audit log')}"></nav><h1>Audit log</h1></div></div>
+  <div class="card"><div class="table-wrap"><table class="table" th:if="${page.hasContent()}"><thead><tr><th>When</th><th>Action</th><th>Record</th><th>Details</th><th>By</th></tr></thead>
+    <tbody><tr th:each="a : ${page.content}"><td class="nowrap" th:text="${#temporals.format(a.createdAt,'dd MMM yyyy, hh:mm a')}">d</td><td><strong class="small" th:text="${#strings.replace(a.action,'_',' ')}">A</strong></td><td th:text="${a.entityName + (a.entityId != null ? ' #' + a.entityId : '')}">e</td><td th:text="${a.details}">d</td><td class="small muted" th:text="${a.actor}">x</td></tr></tbody></table>
+    <th:block th:unless="${page.hasContent()}"><div th:replace="~{fragments/ui :: empty('No audit entries yet','')}"></div></th:block></div>
+    <div th:replace="~{fragments/ui :: pager(${page})}"></div></div>
+</main>
+</body>
+</html>

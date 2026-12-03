@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/layout :: layout(~{::title}, ~{::main})}">
+<head><title>Patient queue - MediCare</title></head>
+<body>
+<main>
+  <div class="pagehead"><div><nav th:replace="~{fragments/ui :: crumbs('Consultations','Patient queue')}"></nav><h1>Today's patient queue</h1></div></div>
+  <div class="grid g-main">
+    <div class="card"><div class="card-h"><h2>Appointments today</h2><span class="muted small">Waiting patients are listed first</span></div>
+      <ul class="timeline" th:if="${not #lists.isEmpty(queue)}">
+        <li th:each="a : ${queue}">
+          <span class="t" th:text="${#temporals.format(a.appointmentTime, 'hh:mm a')}">09:00</span>
+          <div><a th:href="@{/patients/{id}(id=${a.patient.id})}" th:text="${a.patient.fullName}">Patient</a> <span class="muted small" th:text="${a.patient.patientCode}">code</span>
+            <div class="muted small" th:text="${a.reason}">reason</div></div>
+          <div class="actions"><span class="pill pill-active" th:if="${a.checkedIn and a.status.name() != 'COMPLETED'}">Waiting</span><span th:replace="~{fragments/ui :: pill(${a.status})}"></span>
+            <a class="btn btn-sm" th:if="${a.status.name() != 'COMPLETED'}" th:href="@{/consultations/new(appointmentId=${a.id})}">Start consultation</a>
+            <a class="btn btn-outline btn-sm" th:if="${a.status.name() == 'COMPLETED'}" th:href="@{/consultations/new(appointmentId=${a.id})}">Edit notes</a></div>
+        </li>
+      </ul>
+      <th:block th:if="${#lists.isEmpty(queue)}"><div th:replace="~{fragments/ui :: empty('Queue is empty','No appointments for today.')}"></div></th:block></div>
+    <div class="card"><div class="card-h"><h2>Recent consultations</h2></div>
+      <ul class="list"><li th:each="c : ${recent}"><div><a th:href="@{/consultations/{id}(id=${c.id})}" th:text="${c.patient.fullName}">p</a><div class="meta" th:text="${c.diagnosis}">dx</div></div><span class="meta" th:text="${#temporals.format(c.createdAt,'dd MMM')}">d</span></li>
+        <li th:if="${#lists.isEmpty(recent)}" class="muted">Nothing recorded yet.</li></ul></div>
+  </div>
+</main>
+</body>
+</html>

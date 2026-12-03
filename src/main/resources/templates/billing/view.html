@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security" th:replace="~{fragments/layout :: layout(~{::title}, ~{::main})}">
+<head><title>Invoice - MediCare</title></head>
+<body>
+<main>
+  <div class="pagehead"><div><nav th:replace="~{fragments/ui :: crumbs('Finance', ${invoice.invoiceNumber})}"></nav><h1>Invoice <span th:text="${invoice.invoiceNumber}">INV</span></h1></div>
+    <div class="actions"><button type="button" class="btn btn-outline" data-print><svg class="ic"><use href="#i-print"/></svg> Print invoice</button>
+      <form sec:authorize="hasRole('ADMIN')" th:if="${invoice.paidAmount.signum() == 0 and invoice.status.name() != 'VOID'}" th:action="@{/billing/{id}/void(id=${invoice.id})}" method="post" class="inline-form" data-confirm="Void this invoice? This cannot be undone."><button class="btn btn-danger">Void</button></form></div></div>
+  <div class="grid g-main">
+    <article class="doc" style="margin:0;max-width:none">
+      <div class="doc-head"><div><h2 th:text="${hospitalName}">Hospital</h2><div class="muted small" th:text="${hospitalAddress}">a</div><div class="muted small" th:text="${hospitalPhone}">p</div></div>
+        <div class="right"><strong th:text="${invoice.invoiceNumber}">INV</strong><div class="small muted" th:text="${#temporals.format(invoice.createdAt,'dd MMM yyyy')}">d</div><span th:replace="~{fragments/ui :: pill(${invoice.status})}"></span></div></div>
+      <dl class="kv" style="margin-bottom:16px"><dt>Billed to</dt><dd><strong th:text="${invoice.patient.fullName}">p</strong> <span class="muted small" th:text="${invoice.patient.patientCode}">id</span></dd><dt>Phone</dt><dd th:text="${invoice.patient.phone}">ph</dd></dl>
+      <div class="table-wrap"><table class="table"><thead><tr><th>Description</th><th>Type</th><th class="num">Qty</th><th class="num">Unit price</th><th class="num">Amount</th></tr></thead>
+        <tbody><tr th:each="i : ${invoice.items}"><td th:text="${i.description}">d</td><td class="small muted" th:text="${#strings.capitalize(#strings.toLowerCase(i.type))}">t</td><td class="num" th:text="${i.quantity}">1</td>
+          <td class="num"><span th:replace="~{fragments/ui :: money(${i.unitPrice})}"></span></td><td class="num"><span th:replace="~{fragments/ui :: money(${i.lineTotal})}"></span></td></tr></tbody></table></div>
+      <div class="totals" style="margin-top:14px">
+        <div><span>Subtotal</span><span th:replace="~{fragments/ui :: money(${invoice.subtotal})}"></span></div>
+        <div><span>Discount</span><span th:text="${'- ₹' + #numbers.formatDecimal(invoice.discount,1,'COMMA',2,'POINT')}">0</span></div>
+        <div><span th:text="${'Tax (' + taxPercent + '%)'}">Tax</span><span th:replace="~{fragments/ui :: money(${invoice.tax})}"></span></div>
+        <div class="grand"><span>Grand total</span><span th:replace="~{fragments/ui :: money(${invoice.total})}"></span></div>
+        <div><span>Paid</span><span th:replace="~{fragments/ui :: money(${invoice.paidAmount})}"></span></div>
+        <div class="grand" style="border-top:1px solid var(--line)"><span>Balance due</span><span th:replace="~{fragments/ui :: money(${invoice.balance})}"></span></div></div>
+      <h3 style="margin-top:22px">Payments</h3>
+      <table class="table" th:if="${not #lists.isEmpty(invoice.payments)}"><thead><tr><th>Date</th><th>Method</th><th>Reference</th><th class="num">Amount</th><th class="no-print"></th></tr></thead>
+        <tbody><tr th:each="p : ${invoice.payments}"><td th:text="${#temporals.format(p.paidAt,'dd MMM yyyy, hh:mm a')}">d</td><td th:text="${#strings.capitalize(#strings.toLowerCase(#strings.replace(p.method,'_',' ')))}">m</td><td th:text="${p.reference}">r</td><td class="num"><span th:replace="~{fragments/ui :: money(${p.amount})}"></span></td>
+          <td class="no-print right"><a class="btn btn-ghost btn-sm" th:href="@{/billing/receipts/{id}(id=${p.id})}">Receipt</a></td></tr></tbody></table>
+      <p class="muted small" th:if="${#lists.isEmpty(invoice.payments)}">No payments recorded yet.</p>
+    </article>
+
+    <div class="stack no-print" sec:authorize="hasAnyRole('ADMIN','RECEPTIONIST')" th:if="${invoice.status.name() != 'VOID'}">
+      <form class="card" th:if="${invoice.balance.signum() > 0}" method="post" th:action="@{/billing/{id}/payments(id=${invoice.id})}" th:object="${paymentForm}">
+        <div class="card-h"><h2>Record payment</h2></div><div class="card-b">
+          <div class="field"><label for="amount">Amount (₹) — balance <span th:replace="~{fragments/ui :: money(${invoice.balance})}"></span></label><input id="amount" type="number" step="0.01" min="0.01" th:max="${invoice.balance}" name="amount" th:value="${invoice.balance}" required></div>
+          <div class="field"><label for="method">Method</label><select id="method" name="method"><option th:each="m : ${methods}" th:value="${m}" th:text="${#strings.capitalize(#strings.toLowerCase(#strings.replace(m,'_',' ')))}">Cash</option></select></div>
+          <div class="field"><label for="reference">Reference / transaction ID</label><input id="reference" name="reference" maxlength="100"></div>
+          <button class="btn" style="width:100%">Record payment</button></div></form>
+      <form class="card" th:if="${invoice.status.name() != 'PAID'}" method="post" th:action="@{/billing/{id}/items(id=${invoice.id})}">
+        <div class="card-h"><h2>Add charge</h2></div><div class="card-b">
+          <div class="field"><label for="idesc">Description</label><input id="idesc" name="description" required maxlength="200"></div>
+          <div class="fg"><div class="field"><label for="itype">Type</label><select id="itype" name="type"><option th:each="t : ${chargeTypes}" th:value="${t}" th:text="${#strings.capitalize(#strings.toLowerCase(t))}">T</option></select></div>
+            <div class="field"><label for="iqty">Qty</label><input id="iqty" name="quantity" type="number" min="1" value="1"></div></div>
+          <div class="field"><label for="iprice">Unit price (₹)</label><input id="iprice" name="unitPrice" type="number" step="0.01" min="0" required></div>
+          <button class="btn btn-outline">Add charge</button></div></form>
+      <form class="card" sec:authorize="hasRole('ADMIN')" method="post" th:action="@{/billing/{id}/discount(id=${invoice.id})}">
+        <div class="card-h"><h2>Discount (admin)</h2></div><div class="card-b"><div class="field"><label for="disc">Discount amount (₹)</label><input id="disc" name="discount" type="number" step="0.01" min="0" th:value="${invoice.discount}" required></div><button class="btn btn-outline">Apply discount</button></div></form>
+    </div>
+  </div>
+</main>
+</body>
+</html>

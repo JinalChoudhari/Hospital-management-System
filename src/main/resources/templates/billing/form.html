@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/layout :: layout(~{::title}, ~{::main})}">
+<head><title>New invoice - MediCare</title></head>
+<body>
+<main>
+  <div class="pagehead"><div><nav th:replace="~{fragments/ui :: crumbs('Finance','New invoice')}"></nav><h1>New invoice</h1></div></div>
+  <form class="card" style="max-width:760px" method="post" th:object="${form}" th:action="@{/billing/new}" novalidate>
+    <div class="form-section"><h3>Patient</h3>
+      <div class="picker" data-picker th:data-label="${selectedPatient != null ? selectedPatient.fullName + ' (' + selectedPatient.patientCode + ')' : ''}">
+        <input type="hidden" name="patientId" th:value="${form.patientId}"><div class="picker-chosen"><span></span><button type="button" class="btn btn-ghost btn-sm">Change</button></div>
+        <input type="search" data-picker-input placeholder="Search patient by ID, name or phone" autocomplete="off" aria-label="Search patient"><div class="picker-list" hidden></div></div>
+      <small class="err" th:if="${#fields.hasErrors('patientId')}" th:errors="*{patientId}"></small>
+      <div class="hint">Consultation, lab, pharmacy and room charges are added automatically during care. Use this form for any other charge.</div></div>
+    <div class="form-section"><h3>First charge</h3><div class="fg">
+      <div class="field full"><label for="desc">Description <span class="req">*</span></label><input id="desc" th:field="*{item.description}"><small class="err" th:if="${#fields.hasErrors('item.description')}" th:errors="*{item.description}"></small></div>
+      <div class="field"><label for="type">Type</label><select id="type" th:field="*{item.type}"><option th:each="t : ${chargeTypes}" th:value="${t}" th:text="${#strings.capitalize(#strings.toLowerCase(t))}">T</option></select></div>
+      <div class="field"><label for="qty">Quantity</label><input id="qty" type="number" min="1" th:field="*{item.quantity}"></div>
+      <div class="field"><label for="price">Unit price (₹)</label><input id="price" type="number" step="0.01" min="0" th:field="*{item.unitPrice}"></div>
+      <div class="field"><label for="discount">Discount (₹)</label><input id="discount" type="number" step="0.01" min="0" th:field="*{discount}"></div>
+      <div class="field full"><label for="notes">Notes</label><input id="notes" th:field="*{notes}"></div></div></div>
+    <div class="form-actions"><a class="btn btn-outline" th:href="@{/billing}">Cancel</a><button class="btn" type="submit">Create invoice</button></div>
+  </form>
+</main>
+</body>
+</html>

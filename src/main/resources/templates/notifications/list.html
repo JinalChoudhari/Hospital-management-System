@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/layout :: layout(~{::title}, ~{::main})}">
+<head><title>Notifications - MediCare</title></head>
+<body>
+<main>
+  <div class="pagehead"><div><nav th:replace="~{fragments/ui :: crumbs(null,'Notifications')}"></nav><h1>Notifications</h1></div>
+    <div class="actions"><div class="seg"><a th:href="@{/notifications(filter='all')}" th:classappend="${filter == 'all'} ? 'on'">All</a><a th:href="@{/notifications(filter='unread')}" th:classappend="${filter == 'unread'} ? 'on'">Unread</a></div>
+      <form th:action="@{/notifications/read-all}" method="post" class="inline-form"><button class="btn btn-outline" data-no-loading>Mark all as read</button></form></div></div>
+  <div class="card">
+    <ul class="list" th:if="${page.hasContent()}">
+      <li th:each="n : ${page.content}" th:style="${!n.read} ? 'background:#F0FAF9;border-left:3px solid var(--teal)'">
+        <div><strong th:text="${n.title}">Title</strong> <span class="pill" th:text="${#strings.capitalize(#strings.toLowerCase(n.type))}">Type</span>
+          <div th:text="${n.message}">Message</div><div class="meta" th:text="${#temporals.format(n.createdAt,'dd MMM yyyy, hh:mm a')}">time</div></div>
+        <div class="actions"><a class="btn btn-outline btn-sm" th:if="${n.link != null}" th:href="@{/notifications/{id}/open(id=${n.id}, to=${n.link})}">Open</a>
+          <form th:if="${!n.read}" th:action="@{/notifications/{id}/read(id=${n.id})}" method="post" class="inline-form"><button class="btn btn-ghost btn-sm" data-no-loading>Mark read</button></form></div></li>
+    </ul>
+    <th:block th:unless="${page.hasContent()}"><div th:replace="~{fragments/ui :: empty('No notifications','You are all caught up.')}"></div></th:block>
+    <div th:replace="~{fragments/ui :: pager(${page})}"></div>
+  </div>
+</main>
+</body>
+</html>

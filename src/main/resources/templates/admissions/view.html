@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security" th:replace="~{fragments/layout :: layout(~{::title}, ~{::main})}">
+<head><title>Admission - MediCare</title></head>
+<body>
+<main>
+  <div class="pagehead"><div><nav th:replace="~{fragments/ui :: crumbs('Admissions', ${admission.admissionCode})}"></nav><h1>Admission <span th:text="${admission.admissionCode}">ADM</span></h1></div>
+    <div class="actions"><button type="button" class="btn btn-outline" data-print th:if="${admission.status.name() == 'DISCHARGED'}"><svg class="ic"><use href="#i-print"/></svg> Print discharge summary</button>
+      <form sec:authorize="hasRole('ADMIN')" th:if="${admission.status.name() == 'ACTIVE'}" th:action="@{/admissions/{id}/cancel(id=${admission.id})}" method="post" class="inline-form" data-confirm="Cancel this admission and release the bed?"><button class="btn btn-danger">Cancel admission</button></form></div></div>
+  <div class="grid g-main">
+    <div class="card"><div class="card-h"><h2>Admission details</h2><span th:replace="~{fragments/ui :: pill(${admission.status})}"></span></div><div class="card-b"><dl class="kv">
+      <dt>Patient</dt><dd><a th:href="@{/patients/{id}(id=${admission.patient.id})}" th:text="${admission.patient.fullName}">p</a> <span class="muted small" th:text="${admission.patient.patientCode}">c</span></dd>
+      <dt>Responsible doctor</dt><dd th:text="${admission.doctor.name}">d</dd>
+      <dt>Bed / room</dt><dd th:text="${admission.bed.label + ' · ' + admission.bed.room.type + ' · ' + (admission.bed.room.ward != null ? admission.bed.room.ward : '')}">bed</dd>
+      <dt>Admitted</dt><dd th:text="${#temporals.format(admission.admittedAt,'dd MMM yyyy, hh:mm a')}">a</dd>
+      <dt>Discharged</dt><dd th:text="${admission.dischargedAt != null ? #temporals.format(admission.dischargedAt,'dd MMM yyyy, hh:mm a') : '-'}">d</dd>
+      <dt>Reason</dt><dd th:text="${admission.reason}">r</dd><dt>Nursing</dt><dd th:text="${admission.nursingAssignment != null ? admission.nursingAssignment : '-'}">n</dd>
+      <dt>Treatment status</dt><dd th:text="${admission.treatmentStatus}">t</dd></dl></div></div>
+
+    <div class="stack no-print">
+      <form class="card" th:if="${admission.status.name() == 'ACTIVE'}" sec:authorize="hasAnyRole('ADMIN','DOCTOR')" th:action="@{/admissions/{id}/progress(id=${admission.id})}" method="post">
+        <div class="card-h"><h2>Update progress</h2></div><div class="card-b">
+          <div class="field"><label for="ts">Treatment status</label><input id="ts" name="treatmentStatus" th:value="${admission.treatmentStatus}" required maxlength="300"></div>
+          <div class="field"><label for="ns">Nursing assignment</label><input id="ns" name="nursingAssignment" th:value="${admission.nursingAssignment}" maxlength="200"></div>
+          <button class="btn btn-outline">Save update</button></div></form>
+      <form class="card" th:if="${admission.status.name() == 'ACTIVE'}" sec:authorize="hasAnyRole('ADMIN','DOCTOR')" th:action="@{/admissions/{id}/discharge(id=${admission.id})}" method="post" data-confirm="Discharge this patient and release the bed? Room charges will be added to the bill.">
+        <div class="card-h"><h2>Discharge</h2></div><div class="card-b">
+          <div class="field"><label for="ds">Discharge summary <span class="req">*</span></label><textarea id="ds" name="dischargeSummary" required maxlength="2000" placeholder="Condition at discharge, treatment given, follow-up advice"></textarea></div>
+          <button class="btn">Discharge patient</button></div></form>
+    </div>
+  </div>
+  <article class="doc only-print" th:if="${admission.status.name() == 'DISCHARGED'}" style="margin-top:20px">
+    <div class="doc-head"><div><h2 th:text="${hospitalName}">Hospital</h2><div class="small muted" th:text="${hospitalAddress}">a</div></div><div class="right"><strong>Discharge summary</strong></div></div>
+    <p><strong th:text="${admission.patient.fullName}">p</strong> (<span th:text="${admission.patient.patientCode}">id</span>) &middot; admitted <span th:text="${#temporals.format(admission.admittedAt,'dd MMM yyyy')}">d</span>, discharged <span th:text="${admission.dischargedAt != null ? #temporals.format(admission.dischargedAt,'dd MMM yyyy') : ''}">d</span></p>
+    <p><strong>Doctor:</strong> <span th:text="${admission.doctor.name}">d</span></p><p><strong>Reason for admission:</strong> <span th:text="${admission.reason}">r</span></p>
+    <p style="white-space:pre-line"><strong>Summary:</strong> <span th:text="${admission.dischargeSummary}">s</span></p>
+  </article>
+  <div class="card" style="margin-top:20px" th:if="${admission.status.name() == 'DISCHARGED'}"><div class="card-h"><h2>Discharge summary</h2></div><div class="card-b" style="white-space:pre-line" th:text="${admission.dischargeSummary}">summary</div></div>
+</main>
+</body>
+</html>
