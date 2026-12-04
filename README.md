@@ -24,7 +24,7 @@ navigation (no sidebar), four roles: **Admin, Doctor, Receptionist, Patient**.
    tick “Enable annotation processing”**, then *Build > Rebuild Project*.
 5. Set the project SDK: **File > Project Structure > Project > SDK = 17** (language level 17).
 
-## 3. Database (a NEW dedicated database – your other projects are untouched)
+## 3. Database 
 
 The app uses its own database called **`medicare_hms`**. It is created automatically on first start
 (`createDatabaseIfNotExist=true`) and tables are created by Hibernate (`ddl-auto=update`). It never touches other databases.
@@ -62,8 +62,6 @@ with batches, lab tests, appointments, an admission, an invoice, notifications).
 | Receptionist | `reception@medicare.com` / `reception2@medicare.com` | `Reception@123` |
 | Patient | `patient1@medicare.com`, `patient2@medicare.com` | `Patient@123` |
 
-(Remove the “Demo accounts” box from `templates/auth/login.html` before showing the app to others.)
-
 ## 6. Try the main workflow (≈ 5 minutes)
 
 1. **Receptionist** → *Register patient* (tick “create portal login”) → *Book appointment* (department → doctor → date → slot). Try booking the same slot twice: it is refused.
@@ -75,7 +73,7 @@ with batches, lab tests, appointments, an admission, an invoice, notifications).
 7. Watch the 🔔 bell for each role – notifications are stored in MySQL, show unread counts, link to the right page and can be marked read.
 8. **Admin** → *Reports*: charts, tables, CSV export; *Audit log*; *Settings*.
 
-## 7. What is implemented (mapped to the synopsis)
+## 7. What is implemented 
 
 * **Auth & users** – BCrypt, role-based redirect to dashboards, activate/deactivate (signed-out immediately), change password, CSRF, server-side `@PreAuthorize` on every controller.
 * **Patients** – registration with unique IDs (`PAT000001`), search/filter/sort/pagination, tabbed profile (Overview, Appointments, Medical History, Prescriptions, Lab Reports, Billing, Admissions). Receptionists do not see clinical tabs; doctors only see their own patients; patients only themselves.
